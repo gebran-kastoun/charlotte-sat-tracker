@@ -229,7 +229,474 @@ async function del(col,id){local(col,id,null);await send({ops:[{sheet:sheetOf(co
 async function delMany(col,ids){const s=new Set(ids);const arr=col==='attempts'?A:S;for(let i=arr.length-1;i>=0;i--)if(s.has(arr[i].id))arr.splice(i,1);render();await send({ops:ids.map(id=>({sheet:sheetOf(col),id,del:true}))})}
 function local(col,id,o){const arr=col==='attempts'?A:S;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);if(o)arr.push({...o,id});render()}
 function parseQ(v){if(!v||!v.length)return{list:[],bad:0};const M=guess(v[0]).map;const H=v[0].map(norm);const col=n=>H.indexOf(n);const ci={rid:col('row id'),tries:col('redo misses'),ts:col('logged at')};let bad=0;const list=[];
+ v.slice(1).forEach((r,i)=>{if(r.every(c=>String(c).trim()===''))return;const g=k=>M[k]!=null?r[M[k]]:'';const skill=matchSkill(g('skill'))||matchSkill(g('dom'));const ok=parseRes(g('res'));if(!skill||ok==null){bad++;return}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charlotte SAT tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, clinical working tool; a tutor's ledger, nothing decorative.
+   IDEA: an answer sheet + score report: each logged question fills a bubble, skills sort themselves.
+   PICTURE: the log bar itself on top, then the three-column skill sort as the main figure.
+   COLOUR and TYPE: white / near-black ink, one deep teal; red-ish and amber only as status marks. Inter.
+   LAYOUT: one column up to 1100px; log bar, focus line, skill sort, then redo, tests, history, sync. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1314);--ink:light-dark(#14161a,#e8ecec);--mut:light-dark(#5d646b,#9aa5a8);
+--line:light-dark(#e3e6e8,#263033);--soft:light-dark(#f5f7f7,#161c1e);
+--ac:light-dark(#0b5d63,#5cc3c9);--acs:light-dark(#e6f1f1,#123033);
+--learn:light-dark(#b42318,#ff8a7a);--prac:light-dark(#a15c00,#f2b45a);--solid:light-dark(#0b5d63,#5cc3c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--bg)}
+.card+.card,.card+.stackc,.cards>*+*{margin-top:16px}
+.card>h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.card>.scroll:first-child table th{border-top:0}
+details.card{margin-top:16px;padding:10px 20px}details.card>summary{color:var(--ink);font-weight:500;line-height:32px}details.card[open]{padding-bottom:18px}.two>.card{margin-top:0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:28px 0 8px}
+h1{font-size:clamp(26px,3.2vw,34px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px;font-weight:600}
+.mut{color:var(--mut)}.sm{font-size:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:8px 0 4px}
+nav a{color:var(--mut);text-decoration:none;font-size:15px;font-weight:500;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px}nav a:hover{color:var(--ink)}nav a.on{color:var(--ink);border-color:var(--ink)}
+.navrow{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;border-bottom:1px solid var(--line);margin-top:8px}.navrow nav{border:0;margin:0}#secSw{margin:0 0 6px auto}#secSw button{min-height:36px;font-size:14px;min-width:0;padding:0 12px}
+.next{font-size:13px;margin-top:4px;color:var(--ink)}.warn{font-size:14px;color:var(--prac);min-height:0}
+nav .c{font-size:12px;margin-left:6px;color:var(--mut)}
+section{display:none;padding:28px 0 48px}section.on{display:block}
+.lead{font-size:15px;color:var(--mut);margin:-4px 0 20px;max-width:70ch}
+#status{font-size:14px;padding:8px 12px;border-radius:8px;background:var(--soft);margin:8px 0;display:none}
+#status.on{display:block}
+/* log bar */
+.log{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+textarea{width:100%;min-height:90px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.grow{flex:1 1 260px}.w-date{width:150px}.w-src{width:170px}.w-id{width:150px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mut)}
+button.pri{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px;min-width:48px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.ok{border-color:var(--solid)!important;color:var(--solid)}.ok:hover{background:var(--acs)}
+.bad{border-color:var(--learn)!important;color:var(--learn)}
+button.link{border:0;background:none;padding:0 6px;min-height:32px;color:var(--mut);font-size:14px;text-decoration:underline}
+#causes{display:none;gap:8px;align-items:center;flex-wrap:wrap}#causes.on{display:flex}
+.today{font-size:14px;color:var(--mut)}
+/* focus + sort */
+.focus{font-size:18px;margin:0 0 6px}.focus b{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.col{border:1px solid var(--line);border-top:4px solid;border-radius:12px;padding:12px 16px 6px}.col h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between}.col .sk:last-child{border-bottom:0}
+.col.learn{border-top-color:var(--learn)}.col.prac{border-top-color:var(--prac)}.col.solid{border-top-color:var(--solid)}.col.learn h3{color:var(--learn)}.col.prac h3{color:var(--prac)}.col.solid h3{color:var(--solid)}
+.sk{padding:10px 0;border-bottom:1px solid var(--line)}
+.sk .n{font-weight:500;font-size:15px;line-height:1.3}.sk .d{font-size:13px;color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+.learn .bar{color:var(--learn)}.prac .bar{color:var(--prac)}.solid .bar{color:var(--solid)}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+details{margin-top:16px}summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
+.doms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px;margin-top:20px}
+.dom{display:grid;grid-template-columns:minmax(0,1fr) 140px 48px;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.dom .bar{margin:0;color:var(--ink)}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mut);border-bottom:1px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+td.num,th.num{text-align:right}
+.tag{font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.tag.w{color:var(--learn);border-color:currentColor}.tag.r{color:var(--solid);border-color:currentColor}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}
+.big{font-size:clamp(28px,4vw,40px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
+#toast.on{display:flex}#toast button{min-height:32px;background:none;color:var(--bg);border-color:var(--bg);padding:0 10px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.scroll{overflow-x:auto}
+@media(max-width:800px){.cols,.two,.doms{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Charlotte’s SAT tracker</h1><span class="mut" id="headline"></span></header>
+<div class="navrow"><nav id="nav"><a href="#log">Log</a><a href="#skills">Skills</a><a href="#redo">Redo<span class="c" id="redoBadge"></span></a><a href="#tests">Scores</a><a href="#history">History</a><a href="#sync">Import / export</a></nav><div class="seg" id="secSw" role="group" aria-label="Section"><button type="button" data-s="" class="on">Both</button><button type="button" data-s="RW">English</button><button type="button" data-s="M">Math</button></div></div>
+<div id="status"></div>
+<form id="connect" class="log" hidden style="margin:12px 0"><b>Connect your Google Sheet</b><span class="sm mut">Paste the web app link from Apps Script (it starts with https://script.google.com/macros/s/). It's saved in this browser only, so do this once on each computer.</span><div class="row"><input id="apiIn" class="grow" placeholder="https://script.google.com/macros/s/…/exec" required><button class="pri">Connect</button></div></form>
+
+<section id="log">
+<h2>Log a question</h2><p class="lead">Pick the skill and difficulty, then click Right or Wrong.</p>
+<form class="log" id="logf" autocomplete="off">
+ <div class="row">
+  <label class="f">Date<input type="date" id="fDate" class="w-date" required></label>
+  <label class="f">Source<input id="fSrc" class="w-src" list="srcs" placeholder="Question Bank"></label>
+  <label class="f">Question ID / #<input id="fQid" class="w-id" placeholder="e.g. 3d5f1a or M2 #14"></label>
+  <label class="f grow">Skill<select id="fSkill" required></select></label>
+ </div>
+ <div class="row">
+  <div><div class="sm mut" style="margin-bottom:4px;font-weight:500">Difficulty</div><div class="seg" id="fDiff"><button type="button" data-v="E">E</button><button type="button" data-v="M" class="on">M</button><button type="button" data-v="H">H</button></div></div>
+  <label class="f grow">Notes (optional)<input id="fNotes" placeholder="What tripped her up"></label>
+  <button type="button" class="ok" id="bRight">Right</button>
+  <button type="button" class="bad" id="bWrong">Wrong</button>
+ </div>
+ <div id="causes"><span class="sm mut">Why was it wrong?</span><button type="button" data-c="content">Content: didn’t know it</button><button type="button" data-c="careless">Careless</button><button type="button" data-c="timing">Timing</button><button type="button" class="link" id="bCancel">Cancel</button></div>
+ <div class="warn" id="seen"></div>
+ <div class="today" id="today"></div>
+ <datalist id="srcs"><option>Question Bank</option><option>Bluebook Test 1</option><option>Bluebook Test 2</option><option>Bluebook Test 3</option><option>Bluebook Test 4</option><option>Bluebook Test 5</option><option>Bluebook Test 6</option><option>Bluebook Test 7</option><option>Homework</option></datalist>
+</form>
+</section>
+
+<section id="skills">
+<h2>What to work on</h2>
+<div class="card" style="margin-bottom:16px"><p class="focus" id="focus"></p>
+<p class="sm mut" style="margin:0">Each skill below says what set to pull next. In the <a href="https://satsuite.collegeboard.org/practice/student-question-bank" style="color:var(--ac)">Question Bank</a>, filter by that skill and difficulty. When you log a question ID she has already done, the Log tab will flag it.</p></div>
+<div class="cols" id="cols"></div>
+<details id="untested" class="card"><summary></summary><div class="map" id="untestedList" style="margin-top:8px"></div></details>
+<details class="card"><summary>Accuracy by domain</summary><div class="doms" id="doms"></div></details>
+<details class="card"><summary>How skills are sorted</summary>
+<p class="sm">Each skill gets a weighted accuracy. Recent questions count more (a question’s weight halves every <span class="hl"></span> days), Hard questions count 1.3×, Medium 1×, Easy 0.7×, and redos of a missed question count half. A skill needs at least <span class="mr"></span> questions to be sorted.</p>
+<p class="sm"><b>Needs to learn</b>: accuracy under the learn line and at least half the misses are content. <b>Needs practice</b>: everything in between, including low accuracy driven by careless or timing misses. <b>Solid</b>: at or above the solid line with at least <span class="ms"></span> questions.</p>
+<div class="row" id="cfg">
+ <label class="f">Learn line %<input type="number" id="cLearn" min="10" max="95" style="width:100px"></label>
+ <label class="f">Solid line %<input type="number" id="cSolid" min="50" max="100" style="width:100px"></label>
+ <label class="f">Min to sort<input type="number" id="cMinRank" min="1" max="20" style="width:100px"></label>
+ <label class="f">Min for solid<input type="number" id="cMinSolid" min="2" max="40" style="width:100px"></label>
+ <label class="f">Half-life (days)<input type="number" id="cHalf" min="7" max="365" style="width:110px"></label>
+ <button type="button" id="cSave">Save settings</button>
+</div>
+</details>
+</section>
+
+<section id="redo">
+<h2>Redo queue <span class="mut sm" id="redoCount"></span></h2>
+<p class="sm mut" style="margin-top:-6px">Every miss lands here. When she redoes it, mark the result. “Got it” clears it, and “Missed again” keeps it in the queue.</p>
+<div class="card"><div class="scroll"><table class="stack" id="redoT"></table></div></div>
+</section>
+
+<section id="tests">
+<h2>Practice test scores</h2>
+<div class="two">
+ <div class="card"><h3>Total score over time</h3><div class="fig" id="chart"><svg role="img" aria-label="Total score trend"></svg></div></div>
+ <div class="card">
+  <h3>Latest test</h3><div class="big" id="latest">–</div><p class="sm mut" id="gap" style="margin:6px 0 16px"></p>
+  <form id="scoreF" class="row">
+   <label class="f">Date<input type="date" id="sDate" class="w-date" required></label>
+   <label class="f">Test<input id="sTest" list="tests" placeholder="Bluebook Test 4" style="width:160px" required></label>
+   <label class="f">R&amp;W<input type="number" id="sRW" min="200" max="800" step="10" style="width:90px" required></label>
+   <label class="f">Math<input type="number" id="sM" min="200" max="800" step="10" style="width:90px" required></label>
+   <button class="pri">Add score</button>
+  </form>
+  <datalist id="tests"><option>Bluebook Test 1</option><option>Bluebook Test 2</option><option>Bluebook Test 3</option><option>Bluebook Test 4</option><option>Bluebook Test 5</option><option>Bluebook Test 6</option><option>Bluebook Test 7</option><option>SAT</option><option>PSAT/NMSQT</option></datalist>
+ </div>
+</div>
+<div class="card" style="margin-top:16px"><h3>All scores</h3><div class="scroll"><table class="stack" id="scoreT"></table></div></div>
+</section>
+
+<section id="history">
+<h2>History <span class="mut sm" id="histCount"></span></h2>
+<div class="card"><div class="row" style="margin-bottom:10px"><input id="hq" placeholder="Filter by skill, source, ID, notes…" style="flex:1 1 280px"><select id="hf"><option value="">All results</option><option value="w">Wrong only</option><option value="r">Right only</option></select></div>
+<div class="scroll"><table class="stack" id="histT"></table></div>
+<p class="sm" id="histMore"></p></div>
+</section>
+
+<section id="sync">
+<h2>Import / export</h2>
+<p class="sm mut" style="margin-top:-6px;max-width:70ch">Everything here is saved to your shared Google Sheet, and rows either of you add or edit there show up here too. Use import for an old Excel sheet: rows already in the tracker (same date, source and question ID) are skipped.</p>
+<div class="card"><h3>Export</h3><div class="row"><button type="button" id="exX" class="pri">Export Excel</button><button type="button" id="exC">Export CSV</button><button type="button" id="exCopy">Copy CSV</button></div></div>
+<div class="card" style="margin-top:16px"><h3>Import</h3><div class="row"><label class="f">Import a sheet (.xlsx or .csv)<input type="file" id="imF" accept=".xlsx,.xls,.csv,.tsv,.txt"></label><span class="sm mut">or paste rows copied from Excel below, headers included</span></div>
+<textarea id="imP" placeholder="Date	Question ID	Skill	Difficulty	Result	Notes…" style="margin-top:10px"></textarea>
+<div class="row" style="margin-top:8px"><button type="button" id="imRead">Read pasted rows</button></div>
+<div id="map" style="margin-top:16px"></div></div>
+</section>
+
+</div>
+<div id="toast"><span id="tMsg"></span><button type="button" id="tUndo">Undo</button></div>
+
+<script>
+{
+const TAX=[
+ ['RW','Information and Ideas',['Central Ideas and Details','Command of Evidence: Textual','Command of Evidence: Quantitative','Inferences']],
+ ['RW','Craft and Structure',['Words in Context','Text Structure and Purpose','Cross-Text Connections']],
+ ['RW','Expression of Ideas',['Rhetorical Synthesis','Transitions']],
+ ['RW','Standard English Conventions',['Boundaries','Form, Structure, and Sense']],
+ ['M','Algebra',['Linear equations in one variable','Linear functions','Linear equations in two variables','Systems of two linear equations in two variables','Linear inequalities in one or two variables']],
+ ['M','Advanced Math',['Nonlinear functions','Nonlinear equations in one variable and systems of equations in two variables','Equivalent expressions']],
+ ['M','Problem-Solving and Data Analysis',['Ratios, rates, proportional relationships, and units','Percentages','One-variable data: Distributions and measures of center and spread','Two-variable data: Models and scatterplots','Probability and conditional probability','Inference from sample statistics and margin of error','Evaluating statistical claims: Observational studies and experiments']],
+ ['M','Geometry and Trigonometry',['Area and volume','Lines, angles, and triangles','Right triangles and trigonometry','Circles']]];
+const SK={};TAX.forEach(([sec,dom,ss])=>ss.forEach(s=>SK[s]={sec,dom,name:s}));
+const SHORT={'Nonlinear equations in one variable and systems of equations in two variables':'Nonlinear equations & systems','One-variable data: Distributions and measures of center and spread':'One-variable data','Two-variable data: Models and scatterplots':'Two-variable data & scatterplots','Evaluating statistical claims: Observational studies and experiments':'Evaluating statistical claims','Ratios, rates, proportional relationships, and units':'Ratios, rates & units','Systems of two linear equations in two variables':'Systems of linear equations','Linear inequalities in one or two variables':'Linear inequalities','Inference from sample statistics and margin of error':'Sample stats & margin of error'};
+const short=s=>SHORT[s]||s;
+const SECN={RW:'Reading and Writing',M:'Math'};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const pdate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const fmtD=s=>{const d=pdate(s);return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined}):'–'};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const keyOf=a=>(a.src||a.qid)?['k',a.date,norm(a.src),norm(a.qid)].join('|'):['f',a.date,norm(a.skill),a.diff,a.ok?1:0,norm(a.notes)].join('|');
+const DEF={learn:60,solid:85,minRank:3,minSolid:6,half:30};
+let A=[],S=[],CFG={...DEF},diff='M',hLimit=60,SEC='';try{SEC=localStorage.getItem('sec')||''}catch(e){}
+const inSec=a=>!SEC||a.sec===SEC;
+
+/* ---------- storage: Google Sheet via Apps Script ---------- */
+let API='';try{API=localStorage.getItem('sheetApi')||''}catch(e){}
+const status=(m)=>{const s=$('status');s.textContent=m||'';s.classList.toggle('on',!!m)};
+const QH=['Date','Source','Question ID','Section','Domain','Skill','Difficulty','Result','Cause','Notes','Redo status','Is redo','Redo misses','Logged at','Row ID'];
+const qRow=(a,id)=>{const r=rowOf(a);const o={};QH.slice(0,12).forEach((h,i)=>o[h]=r[i]??'');o['Redo misses']=a.tries||'';o['Logged at']=a.ts||'';o['Row ID']=id;return o};
+const sRow=(s,id)=>({'Date':s.date,'Test':s.test,'R&W':s.rw,'Math':s.m,'Total':s.rw+s.m,'Row ID':id});
+let queue=Promise.resolve(),pending=0;
+function send(body){if(!API)return Promise.resolve();pending++;
+ queue=queue.then(async()=>{for(let i=0;i<4;i++){try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);status('');return}catch(e){if(i===3){status('Couldn’t save to the Google Sheet ('+(e.message||'network error')+'). Your last change may be missing; reload to check.')}else await new Promise(r=>setTimeout(r,1000*(i+1)))}}}).finally(()=>pending--);return queue}
+const sheetOf=col=>col==='attempts'?'Questions':'Scores';
+const rowFor=(col,o,id)=>col==='attempts'?qRow(o,id):sRow(o,id);
+async function put(col,id,o){local(col,id,o);await send({ops:[{sheet:sheetOf(col),id,row:rowFor(col,o,id)}]})}
+async function putMany(col,items){items.forEach(([id,o])=>{const arr=col==='attempts'?A:S;arr.push({...o,id})});render();
+ for(let i=0;i<items.length;i+=200)await send({ops:items.slice(i,i+200).map(([id,o])=>({sheet:sheetOf(col),id,row:rowFor(col,o,id)}))})}
+async function del(col,id){local(col,id,null);await send({ops:[{sheet:sheetOf(col),id,del:true}]})}
+async function delMany(col,ids){const s=new Set(ids);const arr=col==='attempts'?A:S;for(let i=arr.length-1;i>=0;i--)if(s.has(arr[i].id))arr.splice(i,1);render();await send({ops:ids.map(id=>({sheet:sheetOf(col),id,del:true}))})}
+function local(col,id,o){const arr=col==='attempts'?A:S;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);if(o)arr.push({...o,id});render()}
+function parseQ(v){if(!v||!v.length)return{list:[],bad:0};const M=guess(v[0]).map;const H=v[0].map(norm);const col=n=>H.indexOf(n);const ci={rid:col('row id'),tries:col('redo misses'),ts:col('logged at')};let bad=0;const list=[];
  v.slice(1).forEach((r,i)=>{if(r.every(c=>String(c).trim()===''))return;const g=k=>M[k]!=null?r[M[k]]:'';const skill=matchSkill(g('skill'))||matchSkill(g('dom'));const ok=parseRes(g('res'));if(!skill||ok==null){bad++;return}
+  const sk=SK[skill];const rs=norm(g('redo'));const isRedo=/^(yes|y|true|1)$/.test(norm(g('isr')));
+  const a={date:parseDate(g('date'))||'',src:String(g('src')).trim(),qid:String(g('qid')).trim(),sec:sk.sec,dom:sk.dom,skill,diff:parseDiff(g('diff')),ok,cause:ok?'':parseCause(g('cause'))||'content',notes:String(g('notes')).trim(),redo:ok||isRedo?'':(rs==='cleared'?'cleared':'open'),isRedo,tries:+r[ci.tries]||0,ts:+r[ci.ts]||i,id:ci.rid>=0&&r[ci.rid]?String(r[ci.rid]):'row'+(i+2)};
+  a.key=keyOf(a);list.push(a)});return{list,bad}}
+function parseS(v){if(!v||!v.length)return[];const H=v[0].map(norm);const f=(...n)=>H.findIndex(h=>n.some(x=>h===x||h.includes(x)));const c={d:f('date'),t:f('test'),rw:f('r w','reading','english'),m:f('math'),id:f('row id')};
+ return v.slice(1).map((r,i)=>({date:parseDate(r[c.d]),test:String(r[c.t]??'').trim()||'Test',rw:+String(r[c.rw]).replace(/[^\d]/g,''),m:+String(r[c.m]).replace(/[^\d]/g,''),id:c.id>=0&&r[c.id]?String(r[c.id]):'s'+i})).filter(s=>s.rw>=200&&s.m>=200)}
+async function pull(first){if(!API||pending)return;try{const r=await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());const j=await r.json();if(j.error)throw new Error(j.error);if(pending)return;
+ const q=parseQ(j.q);A=q.list;S=parseS(j.s);const cf={};(j.c||[]).slice(1).forEach(([k,v])=>{if(k in DEF&&+v)cf[k]=+v});CFG={...DEF,...cf};fillCfg();
+ status(q.bad?`${q.bad} row${q.bad>1?'s':''} in the Google Sheet couldn’t be read (skill or result not recognized), so ${q.bad>1?'they’re':'it’s'} left out here.`:'');render()}
+ catch(e){if(first){status('Couldn’t load the Google Sheet ('+(e.message||'network error')+'). Check the link below and that the script is deployed for “Anyone”.');$('connect').hidden=false;$('apiIn').value=API}}}
+setTimeout(()=>{if(!API){$('connect').hidden=false;return}status('Loading from the Google Sheet…');pull(true)},0);
+$('connect').onsubmit=e=>{e.preventDefault();const v=$('apiIn').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){toast('That doesn’t look like an Apps Script web app link');return}API=v;try{localStorage.setItem('sheetApi',v)}catch(x){}$('connect').hidden=true;status('Loading from the Google Sheet…');pull(true)};
+addEventListener('focus',()=>pull());setInterval(()=>{if(!document.hidden)pull()},90000);
+
+/* ---------- toast + undo ---------- */
+let undoFn=null,tt=0;
+function toast(m,undo){$('tMsg').textContent=m;undoFn=undo||null;$('tUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?7000:4000)}
+$('tUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('on');if(f)f()};
+
+/* ---------- log form ---------- */
+function fillSkills(){const cur=$('fSkill').value;$('fSkill').innerHTML='<option value="">Choose a skill…</option>'+TAX.filter(([sec])=>!SEC||sec===SEC).map(([sec,dom,ss])=>`<optgroup label="${esc((sec==='RW'?'R&W · ':'Math · ')+dom)}">${ss.map(s=>`<option value="${esc(s)}">${esc(short(s))}</option>`).join('')}</optgroup>`).join('');if(SK[cur]&&inSec(SK[cur]))$('fSkill').value=cur}
+fillSkills();
+$('secSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;SEC=b.dataset.s;try{localStorage.setItem('sec',SEC)}catch(x){}setSw();fillSkills();render()};
+function setSw(){[...$('secSw').children].forEach(x=>x.classList.toggle('on',x.dataset.s===SEC))}setSw();
+$('fQid').oninput=seen;$('fSrc').oninput=seen;
+function seen(){const q=norm($('fQid').value);const m=q?A.filter(a=>norm(a.qid)===q&&!a.isRedo):[];$('seen').textContent=m.length?`Already logged: ${m.map(a=>fmtD(a.date)+' '+(a.ok?'right':'wrong')).join(', ')}. Pick a different question for fresh practice.`:''}
+$('fDate').value=today();$('sDate').value=today();
+$('fDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.v;[...$('fDiff').children].forEach(x=>x.classList.toggle('on',x===b))};
+function need(){if(!$('fSkill').value){$('fSkill').focus();toast('Pick a skill first');return false}return true}
+async function logIt(ok,cause){
+ if(!need())return;
+ const sk=SK[$('fSkill').value];
+ const a={date:$('fDate').value||today(),src:$('fSrc').value.trim(),qid:$('fQid').value.trim(),sec:sk.sec,dom:sk.dom,skill:sk.name,diff,ok,cause:ok?'':cause,notes:$('fNotes').value.trim(),redo:ok?'':'open',isRedo:false,ts:Date.now()};
+ a.key=keyOf(a);const id=nid();
+ $('fQid').value='';$('fNotes').value='';$('causes').classList.remove('on');seen();$('fQid').focus();
+ await put('attempts',id,a);
+ toast(`Logged ${ok?'right':'wrong'} · ${short(sk.name)}`,()=>del('attempts',id));
+}
+$('bRight').onclick=()=>logIt(true);
+$('bWrong').onclick=()=>{if(need()){$('causes').classList.add('on');$('causes').querySelector('button').focus()}};
+$('causes').onclick=e=>{const c=e.target.closest('button[data-c]');if(c)logIt(false,c.dataset.c)};
+$('bCancel').onclick=()=>$('causes').classList.remove('on');
+$('logf').onsubmit=e=>e.preventDefault();
+
+/* ---------- scoring ---------- */
+const DW={E:.7,M:1,H:1.3};
+function stats(){
+ const now=new Date();const per={};
+ for(const a of A){if(!SK[a.skill])continue;const d=pdate(a.date)||now;const age=Math.max(0,(now-d)/864e5);
+  const w=Math.pow(.5,age/CFG.half)*(DW[a.diff]||1)*(a.isRedo?.5:1);
+  const p=per[a.skill]||(per[a.skill]={n:0,w:0,wok:0,wmiss:0,wcon:0,miss:{content:0,careless:0,timing:0}});
+  p.n++;p.w+=w;if(a.ok)p.wok+=w;else{p.wmiss+=w;if(a.cause==='content')p.wcon+=w;if(p.miss[a.cause]!=null)p.miss[a.cause]++}}
+ const out=[];
+ for(const s in SK){const p=per[s];const r={...SK[s],n:p?p.n:0};
+  if(!p||p.n<CFG.minRank){r.g='untested';out.push(r);continue}
+  r.acc=p.wok/p.w;r.con=p.wmiss?p.wcon/p.wmiss:0;r.miss=p.miss;
+  const pc=r.acc*100;
+  if(pc<CFG.learn&&r.con>=.5)r.g='learn';
+  else if(pc>=CFG.solid&&p.n>=CFG.minSolid)r.g='solid';
+  else{r.g='prac';if(pc>=CFG.solid)r.more=CFG.minSolid-p.n}
+  out.push(r)}
+ return out}
+function nextSet(r){const L=A.filter(a=>a.skill===r.name&&!a.isRedo);const by={};for(const a of L){const o=by[a.diff]||(by[a.diff]={n:0,ok:0});o.n++;if(a.ok)o.ok++}
+ const acc=d=>by[d]&&by[d].n?by[d].ok/by[d].n:null;const m=r.miss,care=m.careless+m.timing>m.content;
+ const ids=new Set(L.filter(a=>a.qid).map(a=>norm(a.qid))).size;const tail=ids?` · skip the ${ids} she’s done`:'';
+ if(r.g==='learn'){const e=acc('E');return (e==null||e<.7?'teach it, then 8 Easy':'teach it, then 8 Medium')+tail}
+ if(care)return (m.timing>m.careless?'6 Medium, timed at ~1:10 each':'6 Medium, check every answer before moving on')+tail;
+ const md=acc('M');return (md!=null&&md<.75?'6 Medium':'6 Hard')+tail}
+function why(r){const m=r.miss,t=m.content+m.careless+m.timing;let s=`${Math.round(r.acc*100)}% · ${r.n} question${r.n>1?'s':''}`;
+ if(t){const parts=[['content','content'],['careless','careless'],['timing','timing']].filter(([k])=>m[k]).map(([k,l])=>m[k]+' '+l);s+=' · misses: '+parts.join(', ')}
+ if(r.more>0)s+=` · ${r.more} more to confirm solid`;return s}
+
+/* ---------- render ---------- */
+function render(){renderToday();renderSkills();renderRedo();renderScores();renderHist()}
+function renderToday(){const t=$('fDate').value||today();const L=A.filter(a=>a.date===t&&!a.isRedo);const r=L.filter(a=>a.ok).length;
+ $('today').textContent=L.length?`Logged for ${fmtD(t)}: ${L.length} question${L.length>1?'s':''}, ${r} right (${Math.round(r/L.length*100)}%).`:`Nothing logged for ${fmtD(t)} yet. Pick a skill and difficulty, then click Right or Wrong.`}
+$('fDate').onchange=renderToday;
+function renderSkills(){
+ const st=stats().filter(inSec);const G={learn:[],prac:[],solid:[],untested:[]};st.forEach(r=>G[r.g].push(r));
+ G.learn.sort((a,b)=>a.acc-b.acc);G.prac.sort((a,b)=>a.acc-b.acc);G.solid.sort((a,b)=>b.acc-a.acc);
+ const nx=[...G.learn,...G.prac].slice(0,3);
+ $('focus').innerHTML=st.some(r=>r.g!=='untested')?(nx.length?'Next up: '+nx.map(r=>`<b>${esc(short(r.name))}</b> <span class="mut">(${r.g==='learn'?'learn':'practice'})</span>`).join(', ')+'.':'Nothing below the solid line right now. Push harder questions.'):'Log a few questions and skills will start sorting themselves here. Each skill needs '+CFG.minRank+' questions to be sorted.';
+ const col=(k,t,sub)=>`<div class="col ${k}"><h3><span>${t}</span><span>${G[k].length}</span></h3>${G[k].length?G[k].map(r=>`<div class="sk"><div class="n">${esc(short(r.name))}</div><div class="bar"><i style="width:${Math.round(r.acc*100)}%"></i></div><div class="d">${esc(r.sec==='RW'?'R&W':'Math')} · ${esc(why(r))}</div>${k!=='solid'?`<div class="next">Next set: ${esc(nextSet(r))}</div>`:''}</div>`).join(''):`<div class="empty">${sub}</div>`}</div>`;
+ $('cols').innerHTML=col('learn','Needs to learn','No skills here.')+col('prac','Needs practice','No skills here.')+col('solid','Solid','Not yet. Solid takes '+CFG.minSolid+'+ questions at '+CFG.solid+'%+.');
+ $('untested').querySelector('summary').textContent=`Not enough data yet: ${G.untested.length} skill${G.untested.length===1?'':'s'}`;
+ $('untestedList').innerHTML=G.untested.map(r=>`<div class="sm"><span>${esc(short(r.name))}</span> <span class="mut">${r.n}/${CFG.minRank}</span></div>`).join('');
+ const dom={};const now=new Date();
+ for(const a of A){if(!SK[a.skill])continue;const d=pdate(a.date)||now;const w=Math.pow(.5,Math.max(0,(now-d)/864e5)/CFG.half)*(DW[a.diff]||1)*(a.isRedo?.5:1);const o=dom[a.dom]||(dom[a.dom]={w:0,ok:0,n:0});o.w+=w;o.n++;if(a.ok)o.ok+=w}
+ $('doms').innerHTML=TAX.filter(([sec])=>!SEC||sec===SEC).map(([sec,d])=>{const o=dom[d];const p=o?Math.round(o.ok/o.w*100):null;return `<div class="dom"><span>${esc(d)} <span class="mut">${sec==='RW'?'R&W':'Math'}</span></span><div class="bar"><i style="width:${p??0}%"></i></div><span class="num">${p==null?'–':p+'%'}</span></div>`}).join('');
+ document.querySelectorAll('.hl').forEach(e=>e.textContent=CFG.half);document.querySelectorAll('.mr').forEach(e=>e.textContent=CFG.minRank);document.querySelectorAll('.ms').forEach(e=>e.textContent=CFG.minSolid);
+}
+function fillCfg(){$('cLearn').value=CFG.learn;$('cSolid').value=CFG.solid;$('cMinRank').value=CFG.minRank;$('cMinSolid').value=CFG.minSolid;$('cHalf').value=CFG.half}
+fillCfg();
+$('cSave').onclick=async()=>{const n=(id,lo,hi,d)=>{const v=+$(id).value;return v>=lo&&v<=hi?v:d};
+ const c={learn:n('cLearn',10,95,60),solid:n('cSolid',50,100,85),minRank:n('cMinRank',1,20,3),minSolid:n('cMinSolid',2,40,6),half:n('cHalf',7,365,30)};
+ if(c.solid<=c.learn){toast('The solid line has to be above the learn line');return}
+ CFG=c;render();await send({settings:c});toast('Settings saved')};
+
+function renderRedo(){
+ const Q=A.filter(a=>inSec(a)&&!a.ok&&a.redo==='open'&&!a.isRedo).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ $('redoCount').textContent=Q.length?`${Q.length} open`:'';$('redoBadge').textContent=Q.length||'';
+ $('redoT').innerHTML=Q.length?'<thead><tr><th>Missed</th><th>Question</th><th>Skill</th><th>Why</th><th>Notes</th><th></th></tr></thead><tbody>'+Q.map(a=>`<tr><td style="white-space:nowrap">${esc(fmtD(a.date))}</td><td>${esc([a.src,a.qid].filter(Boolean).join(' · ')||'–')} <span class="tag">${esc(a.diff||'')}</span></td><td>${esc(short(a.skill))}</td><td>${esc(a.cause||'')}${a.tries?` <span class="mut">· missed ${a.tries+1}×</span>`:''}</td><td>${esc(a.notes||'')}</td><td style="white-space:nowrap"><button type="button" class="ok" data-r="1" data-id="${esc(a.id)}">Got it</button> <button type="button" data-r="0" data-id="${esc(a.id)}">Missed again</button></td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="empty">No open misses.</td></tr></tbody>';
+}
+$('redoT').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)return;const o=A.find(a=>a.id===b.dataset.id);if(!o)return;const ok=b.dataset.r==='1';
+ const {id,...base}=o;const r={...base,date:today(),ok,cause:ok?'':o.cause,isRedo:true,redo:'',ts:Date.now(),notes:'Redo of '+fmtD(o.date)+' miss'};r.key='r|'+id+'|'+r.ts;const rid=nid();
+ const upd={...base,redo:ok?'cleared':'open',tries:(o.tries||0)+(ok?0:1)};
+ await put('attempts',rid,r);await put('attempts',id,upd);
+ toast(ok?'Cleared from the queue':'Kept in the queue',async()=>{await del('attempts',rid);await put('attempts',id,base)})};
+
+function renderScores(){
+ const L=[...S].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ const last=L[L.length-1];
+ if(last){const t=last.rw+last.m;$('latest').textContent=t;$('gap').textContent=`${last.test}, ${fmtD(last.date)}. R&W ${last.rw}, Math ${last.m}.`;$('headline').textContent=`Latest score ${t}`}
+ else{$('latest').textContent='–';$('gap').textContent='Add a score to start the trend.'}
+ $('scoreT').innerHTML=L.length?'<thead><tr><th>Date</th><th>Test</th><th class="num">R&amp;W</th><th class="num">Math</th><th class="num">Total</th><th></th></tr></thead><tbody>'+[...L].reverse().map(s=>`<tr><td>${esc(fmtD(s.date))}</td><td>${esc(s.test)}</td><td class="num">${esc(s.rw)}</td><td class="num">${esc(s.m)}</td><td class="num"><b>${esc(s.rw+s.m)}</b></td><td><button type="button" class="link" data-id="${esc(s.id)}">Delete</button></td></tr>`).join('')+'</tbody>':'';
+ drawChart();
+}
+$('scoreT').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;const o=S.find(s=>s.id===b.dataset.id);if(!o)return;const {id,...base}=o;del('scores',id);toast('Score deleted',()=>put('scores',id,base))};
+$('scoreF').onsubmit=async e=>{e.preventDefault();const rw=+$('sRW').value,m=+$('sM').value;if(!(rw>=200&&rw<=800&&m>=200&&m<=800)){toast('Section scores run 200–800');return}
+ await put('scores',nid(),{date:$('sDate').value||today(),test:$('sTest').value.trim()||'Practice test',rw,m,ts:Date.now()});$('sRW').value=$('sM').value=$('sTest').value='';toast('Score added')};
+const svg=document.querySelector('#chart svg');
+function drawChart(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const L=[...S].filter(s=>pdate(s.date)).sort((a,b)=>a.date.localeCompare(b.date));
+ const ink=getComputedStyle(document.body).color;
+ if(!L.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">No scores yet</text>`;return}
+ const tot=L.map(s=>s.rw+s.m);const lo=Math.min(1000,...tot.map(t=>Math.floor((t-40)/100)*100)),hi=1600;
+ const m={l:44,r:16,t:14,b:28};const t0=pdate(L[0].date).getTime(),t1=Math.max(pdate(L[L.length-1].date).getTime(),t0+30*864e5);
+ const x=d=>m.l+(pdate(d).getTime()-t0)/(t1-t0)*(W-m.l-m.r)*(L.length>1?1:0)+(L.length>1?0:(W-m.l-m.r)/2);
+ const y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+ let g='';for(let v=lo;v<=hi;v+=100){if(W<520&&v%200)continue;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".1"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".55">${v}</text>`}
+ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(1400)}" y2="${y(1400)}" stroke="var(--ac)" stroke-dasharray="5 4"/><text x="${W-m.r}" y="${y(1400)-6}" text-anchor="end" font-size="12" fill="var(--ac)">Goal 1400</text>`;
+ g+=`<polyline fill="none" stroke="currentColor" stroke-width="2" points="${L.map((s,i)=>x(s.date)+','+y(tot[i])).join(' ')}"/>`;
+ L.forEach((s,i)=>{const cx=x(s.date),cy=y(tot[i]);g+=`<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="2"/><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">${tot[i]}</text>`;
+  if(W>=520||i===0||i===L.length-1)g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".55">${esc(new Date(pdate(s.date)).toLocaleDateString(undefined,{month:'short',year:'2-digit'}))}</text>`});
+ svg.innerHTML=g}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+
+function renderHist(){
+ const q=norm($('hq').value),f=$('hf').value;
+ const L=A.filter(a=>inSec(a)&&(!f||(f==='w')===!a.ok)&&(!q||norm([a.skill,a.dom,a.src,a.qid,a.notes,a.cause].join(' ')).includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
+ $('histCount').textContent=A.length?`${A.length} questions logged`:'';
+ $('histT').innerHTML=L.length?'<thead><tr><th>Date</th><th>Question</th><th>Skill</th><th>Diff</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>'+L.slice(0,hLimit).map(a=>`<tr><td style="white-space:nowrap">${esc(fmtD(a.date))}</td><td>${esc([a.src,a.qid].filter(Boolean).join(' · ')||'–')}</td><td>${esc(short(a.skill)||'?')}</td><td>${esc(a.diff||'')}</td><td>${a.ok?'<span class="tag r">Right</span>':`<span class="tag w">Wrong${a.cause?' · '+esc(a.cause):''}</span>`}${a.isRedo?' <span class="tag">redo</span>':''}</td><td>${esc(a.notes||'')}</td><td><button type="button" class="link" data-id="${esc(a.id)}">Delete</button></td></tr>`).join('')+'</tbody>':`<tbody><tr><td class="empty">${A.length?'No matches.':'No questions logged yet.'}</td></tr></tbody>`;
+ $('histMore').innerHTML=L.length>hLimit?`<button type="button" id="more">Show more (${L.length-hLimit} older)</button>`:'';
+}
+$('hq').oninput=$('hf').onchange=()=>{hLimit=60;renderHist()};
+$('histMore').onclick=e=>{if(e.target.id==='more'){hLimit+=200;renderHist()}};
+$('histT').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;const o=A.find(a=>a.id===b.dataset.id);if(!o)return;const {id,...base}=o;del('attempts',id);toast('Question deleted',()=>put('attempts',id,base))};
+
+/* ---------- export ---------- */
+const COLS=['Date','Source','Question ID','Section','Domain','Skill','Difficulty','Result','Cause','Notes','Redo status','Is redo'];
+const rowOf=a=>[a.date,a.src,a.qid,a.sec==='RW'?'Reading and Writing':a.sec==='M'?'Math':'',a.dom,a.skill,a.diff,a.ok?'Right':'Wrong',a.cause,a.notes,a.redo==='open'?'Open':a.redo==='cleared'?'Cleared':'',a.isRedo?'Yes':''];
+const sorted=()=>[...A].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.ts||0)-(b.ts||0));
+const csvCell=v=>{v=String(v??'');return /[",\n\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csv=()=>[COLS,...sorted().map(rowOf)].map(r=>r.map(csvCell).join(',')).join('\r\n');
+const fname=e=>`charlotte-sat-${today()}.${e}`;
+function save(filename,data){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+$('exC').onclick=()=>save(fname('csv'),'﻿'+csv());
+$('exCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV copied. Paste it into Excel.')}catch(e){toast('Copy was blocked by the browser')}};
+let XL=null;
+function loadXL(){return XL||(XL=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{XL=null;rej(new Error('Couldn’t load the spreadsheet reader'))};document.head.appendChild(s)}))}
+$('exX').onclick=async()=>{try{const X=await loadXL();const wb=X.utils.book_new();
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([COLS,...sorted().map(rowOf)]),'Questions');
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Date','Test','R&W','Math','Total'],...[...S].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(s=>[s.date,s.test,s.rw,s.m,s.rw+s.m])]),'Scores');
+ const st=stats().map(r=>[r.sec==='RW'?'R&W':'Math',r.dom,r.name,r.n,r.acc==null?'':Math.round(r.acc*100),{learn:'Needs to learn',prac:'Needs practice',solid:'Solid',untested:'Not enough data'}[r.g]]);
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Section','Domain','Skill','Questions','Weighted accuracy %','Status'],...st]),'Skills');
+ await save(fname('xlsx'),new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}catch(e){toast(e.message||'Export failed')}};
+
+/* ---------- import ---------- */
+const FIELDS=[['date','Date',['date','day','when','attempted','date attempted']],['src','Source',['source','test','origin','from','bank','question source','practice test']],['qid','Question ID / #',['question id','q id','qid','qb id','qbid','question bank id','id','id #','question #','q #','question','question number','q','q number','number','no','problem','item']],
+ ['sec','Section',['section','subject','test section']],['dom','Domain',['domain','category','content domain','area']],['skill','Skill',['skill','topic','skill topic','question type','type','concept','skill type']],
+ ['diff','Difficulty',['difficulty','diff','level','e m h']],['res','Result',['result','correct','right wrong','outcome','status','got it','correct incorrect','right','score','answer']],['cause','Cause',['cause','reason','error type','mistake type','why','type of error','error']],['notes','Notes',['notes','note','comments','comment','explanation','takeaway']],['redo','Redo status',['redo status','redo']],['isr','Is redo',['is redo']]];
+const RX=[[/right triangle|trig/,'Right triangles and trigonometry'],[/circle/,'Circles'],[/area|volume/,'Area and volume'],[/angle|triangle|lines/,'Lines, angles, and triangles'],
+ [/nonlinear eq|quadratic eq|systems? of (non|quad)/,'Nonlinear equations in one variable and systems of equations in two variables'],[/nonlinear f|exponential|quadratic|polynomial/,'Nonlinear functions'],[/equivalent|expression/,'Equivalent expressions'],
+ [/system/,'Systems of two linear equations in two variables'],[/inequalit/,'Linear inequalities in one or two variables'],[/linear f/,'Linear functions'],[/two var.*linear|linear.*two var/,'Linear equations in two variables'],[/linear eq|one var.*linear|linear.*one var/,'Linear equations in one variable'],
+ [/ratio|rate|proportion|unit/,'Ratios, rates, proportional relationships, and units'],[/percent/,'Percentages'],[/margin|sample stat|inference from/,'Inference from sample statistics and margin of error'],[/observational|experiment|statistical claim/,'Evaluating statistical claims: Observational studies and experiments'],
+ [/probab/,'Probability and conditional probability'],[/two var|scatter/,'Two-variable data: Models and scatterplots'],[/one var|center|spread|mean|median|distribution/,'One-variable data: Distributions and measures of center and spread'],
+ [/command.*quant|quantitative|\bcoe q|graph|table/,'Command of Evidence: Quantitative'],[/command|evidence|\bcoe\b/,'Command of Evidence: Textual'],[/central|main idea|details|\bcid\b/,'Central Ideas and Details'],[/infer/,'Inferences'],
+ [/words? in context|vocab|\bwic\b/,'Words in Context'],[/structure and purpose|text structure|purpose|\btsp\b/,'Text Structure and Purpose'],[/cross|\bctc\b/,'Cross-Text Connections'],[/synthesis|\brs\b/,'Rhetorical Synthesis'],[/transition/,'Transitions'],
+ [/boundar|punctuat|comma|semicolon|colon/,'Boundaries'],[/form|sense|grammar|agreement|tense|pronoun|modifier|\bfss\b/,'Form, Structure, and Sense']];
+const SKN={};for(const s in SK)SKN[norm(s)]=s;
+function matchSkill(v){const n=norm(v);if(!n)return null;if(SKN[n])return SKN[n];for(const k in SKN)if(n.includes(k)||k.startsWith(n)&&n.length>8)return SKN[k];for(const [r,s] of RX)if(r.test(n))return s;return null}
+function parseRes(v){const n=norm(v);if(v===true||v===1||/^(right|correct|yes|y|true|1|c|r|ok|got it|✓|✔)$/.test(n)||/^(✓|✔)/.test(String(v).trim()))return true;if(v===false||v===0||/^(wrong|incorrect|no|n|false|0|x|w|miss|missed|i)$/.test(n)||/^(✗|✘|×)/.test(String(v).trim()))return false;if(/incorrect|wrong|miss/.test(n))return false;if(/correct|right/.test(n))return true;return null}
+function parseDiff(v){const n=norm(v);if(/^(e|easy|1|low)$/.test(n))return'E';if(/^(h|hard|3|high|difficult)$/.test(n))return'H';if(/^(m|med|medium|2)$/.test(n))return'M';return 'M'}
+function parseCause(v){const n=norm(v);if(!n)return'';if(/careless|silly|misread|sloppy|arith/.test(n))return'careless';if(/tim|rush|ran out/.test(n))return'timing';return'content'}
+function parseDate(v){if(v instanceof Date&&!isNaN(v))return iso(v);if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return iso(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
+ const s=String(v??'').trim();let m;if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+ if(m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(s)){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(m[1])+'-'+pad(m[2])}
+ const d=new Date(s);return s&&!isNaN(d)?iso(d):''}
+let IM=null;
+async function readRows(input){const X=await loadXL();const wb=typeof input==='string'?X.read(input,{type:'string',cellDates:true}):X.read(input,{type:'array',cellDates:true});
+ const sheets=wb.SheetNames.map(n=>({name:n,rows:X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})}));
+ for(const sh of sheets){let best=-1,bi=0;for(let i=0;i<Math.min(10,sh.rows.length);i++){const sc=guess(sh.rows[i]).hit;if(sc>best){best=sc;bi=i}}sh.hr=bi;sh.score=best}
+ sheets.sort((a,b)=>b.score-a.score);IM={sheets,cur:0};IM.map=guess(sheets[0].rows[sheets[0].hr],sheets[0].rows.slice(sheets[0].hr+1,sheets[0].hr+41)).map;renderMap()}
+function guess(hdr,rows){const H=(hdr||[]).map(norm);const map={};let hit=0;const used=new Set();
+ const raw=(hdr||[]).map(x=>String(x??''));const ri=raw.findIndex(x=>/[\u2713\u2714\u2717\u2718]|^\s*(y\s*\/\s*n|r\s*\/\s*w|right\s*\/\s*wrong)\s*$/i.test(x));if(ri>=0){map.res=ri;used.add(ri);hit++}
+ for(const pass of [0,1])for(const [k,,al] of FIELDS){if(map[k]!=null)continue;const i=H.findIndex((h,j)=>!used.has(j)&&h&&(pass?al.some(a=>a.length>2&&h.includes(a)):al.includes(h)));if(i>=0){map[k]=i;used.add(i);hit++}}
+ if(rows&&rows.length){const sniff=(k,test,min)=>{if(map[k]!=null)return;let best=-1,bs=0;for(let c=0;c<H.length;c++){if(used.has(c))continue;const v=rows.map(r=>r[c]).filter(x=>String(x??'').trim()!=='');if(v.length<3)continue;const s=v.filter(test).length/v.length;if(s>bs){bs=s;best=c}}if(best>=0&&bs>=min){map[k]=best;used.add(best);hit++}};
+  sniff('res',x=>parseRes(x)!=null,.7);sniff('skill',x=>!!matchSkill(x),.6)}
+ return {map,hit}}
+function build(){const sh=IM.sheets[IM.cur],M=IM.map,have=new Set(A.map(a=>a.key||keyOf(a)));const out=[],skip=[],dup=[];const seen=new Set();
+ sh.rows.slice(sh.hr+1).forEach((r,i)=>{const g=k=>M[k]!=null?r[M[k]]:'';if(r.every(c=>String(c).trim()===''))return;
+  const skill=matchSkill(g('skill'))||matchSkill(g('dom'));const ok=parseRes(g('res'));
+  if(!skill||ok==null){skip.push({row:sh.hr+i+2,why:!skill?'skill “'+String(g('skill')||g('dom')||'blank')+'” not recognized':'result “'+String(g('res'))+'” not right/wrong'});return}
+  const sk=SK[skill];const rs=norm(g('redo'));const isRedo=/^(yes|y|true|1)$/.test(norm(g('isr')));
+  const a={date:parseDate(g('date'))||today(),src:String(g('src')).trim(),qid:String(g('qid')).trim(),sec:sk.sec,dom:sk.dom,skill,diff:parseDiff(g('diff')),ok,cause:ok?'':parseCause(g('cause'))||'content',notes:String(g('notes')).trim(),redo:ok?'':(rs==='cleared'?'cleared':'open'),isRedo,ts:Date.now()+i};
+  if(isRedo)a.redo='';a.key=keyOf(a);
+  if(have.has(a.key)||seen.has(a.key)){dup.push(a);return}seen.add(a.key);out.push(a)});
+ return {out,skip,dup}}
+function renderMap(){const sh=IM.sheets[IM.cur];const hdr=sh.rows[sh.hr]||[];const b=build();
+ const opts=k=>`<option value="">(none)</option>`+hdr.map((h,i)=>`<option value="${i}"${IM.map[k]===i?' selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('');
+ $('map').innerHTML=`<h2 style="font-size:17px">Match her columns</h2>${IM.sheets.length>1?`<label class="f" style="margin-bottom:10px">Sheet<select id="mSheet">${IM.sheets.map((s,i)=>`<option value="${i}"${i===IM.cur?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
+ <div class="map">${FIELDS.map(([k,l])=>`<label class="f">${esc(l)}${k==='skill'||k==='res'?' *':''}<select data-k="${k}">${opts(k)}</select></label>`).join('')}</div>
+ <p class="sm" style="margin:14px 0 8px"><b>${b.out.length} new</b> · ${b.dup.length} already in the tracker · ${b.skip.length} can’t be read</p>
+ ${b.skip.length?`<details><summary>Rows that will be skipped</summary><ul class="sm">${b.skip.slice(0,40).map(s=>`<li>Row ${s.row}: ${esc(s.why)}</li>`).join('')}${b.skip.length>40?'<li>…</li>':''}</ul></details>`:''}
+ <div class="row" style="margin-top:10px"><button type="button" class="pri" id="mGo"${b.out.length?'':' disabled'}>Import ${b.out.length} question${b.out.length===1?'':'s'}</button><button type="button" id="mX">Cancel</button></div>`;
+ $('map').querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{IM.map[s.dataset.k]=s.value===''?null:+s.value;renderMap()});
+ if($('mSheet'))$('mSheet').onchange=e=>{IM.cur=+e.target.value;const s=IM.sheets[IM.cur];IM.map=guess(s.rows[s.hr],s.rows.slice(s.hr+1,s.hr+41)).map;renderMap()};
+ $('mX').onclick=()=>{IM=null;$('map').innerHTML='';$('imF').value=''};
+ $('mGo').onclick=async()=>{const {out}=build();$('mGo').disabled=true;
+  const items=out.map(a=>[nid(),a]);const ids=items.map(x=>x[0]);$('mGo').textContent='Importing…';await putMany('attempts',items);IM=null;$('map').innerHTML='';$('imF').value='';$('imP').value='';
+  toast(`Imported ${ids.length} questions`,()=>delMany('attempts',ids))}}
+$('imF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();await readRows(/\.(csv|tsv|txt)$/i.test(f.name)?new TextDecoder().decode(buf):buf)}catch(err){toast(err.message||'Couldn’t read that file')}};
+$('imRead').onclick=async()=>{const t=$('imP').value.trim();if(!t){toast('Paste rows first');return}try{await readRows(t)}catch(err){toast(err.message||'Couldn’t read those rows')}};
+const VIEWS=['log','skills','redo','tests','history','sync'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'log';VIEWS.forEach(k=>$(k).classList.toggle('on',k===v));$('nav').querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));window.scrollTo(0,0);if(v==='tests')drawChart()}
+addEventListener('hashchange',route);route();
+render();
+}
+</script>
+</body>
+</html>
+
   const sk=SK[skill];const rs=norm(g('redo'));const isRedo=/^(yes|y|true|1)$/.test(norm(g('isr')));
   const a={date:parseDate(g('date'))||'',src:String(g('src')).trim(),qid:String(g('qid')).trim(),sec:sk.sec,dom:sk.dom,skill,diff:parseDiff(g('diff')),ok,cause:ok?'':parseCause(g('cause'))||'content',notes:String(g('notes')).trim(),redo:ok||isRedo?'':(rs==='cleared'?'cleared':'open'),isRedo,tries:+r[ci.tries]||0,ts:+r[ci.ts]||i,id:ci.rid>=0&&r[ci.rid]?String(r[ci.rid]):'row'+(i+2)};
   a.key=keyOf(a);list.push(a)});return{list,bad}}
