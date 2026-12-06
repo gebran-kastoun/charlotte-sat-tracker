@@ -397,7 +397,7 @@ $('exX').onclick=async()=>{try{const X=await loadXL();const wb=X.utils.book_new(
  await save(fname('xlsx'),new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}catch(e){toast(e.message||'Export failed')}};
 
 /* ---------- import ---------- */
-const FIELDS=[['date','Date',['date','day','when','attempted','date attempted']],['src','Source',['source','test','origin','from','bank','question source','practice test']],['qid','Question ID / #',['question id','q id','qid','id','question #','q #','question','question number','q','q number','number','no','problem','item']],
+const FIELDS=[['date','Date',['date','day','when','attempted','date attempted']],['src','Source',['source','test','origin','from','bank','question source','practice test']],['qid','Question ID / #',['question id','q id','qid','qb id','qbid','question bank id','id','id #','question #','q #','question','question number','q','q number','number','no','problem','item']],
  ['sec','Section',['section','subject','test section']],['dom','Domain',['domain','category','content domain','area']],['skill','Skill',['skill','topic','skill topic','question type','type','concept','skill type']],
  ['diff','Difficulty',['difficulty','diff','level','e m h']],['res','Result',['result','correct','right wrong','outcome','status','got it','correct incorrect','right','score','answer']],['cause','Cause',['cause','reason','error type','mistake type','why','type of error','error']],['notes','Notes',['notes','note','comments','comment','explanation','takeaway']],['redo','Redo status',['redo status','redo']],['isr','Is redo',['is redo']]];
 const RX=[[/right triangle|trig/,'Right triangles and trigonometry'],[/circle/,'Circles'],[/area|volume/,'Area and volume'],[/angle|triangle|lines/,'Lines, angles, and triangles'],
@@ -421,9 +421,12 @@ let IM=null;
 async function readRows(input){const X=await loadXL();const wb=typeof input==='string'?X.read(input,{type:'string',cellDates:true}):X.read(input,{type:'array',cellDates:true});
  const sheets=wb.SheetNames.map(n=>({name:n,rows:X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})}));
  for(const sh of sheets){let best=-1,bi=0;for(let i=0;i<Math.min(10,sh.rows.length);i++){const sc=guess(sh.rows[i]).hit;if(sc>best){best=sc;bi=i}}sh.hr=bi;sh.score=best}
- sheets.sort((a,b)=>b.score-a.score);IM={sheets,cur:0};IM.map=guess(sheets[0].rows[sheets[0].hr]).map;renderMap()}
-function guess(hdr){const H=(hdr||[]).map(norm);const map={};let hit=0;const used=new Set();
+ sheets.sort((a,b)=>b.score-a.score);IM={sheets,cur:0};IM.map=guess(sheets[0].rows[sheets[0].hr],sheets[0].rows.slice(sheets[0].hr+1,sheets[0].hr+41)).map;renderMap()}
+function guess(hdr,rows){const H=(hdr||[]).map(norm);const map={};let hit=0;const used=new Set();
+ const raw=(hdr||[]).map(x=>String(x??''));const ri=raw.findIndex(x=>/[\u2713\u2714\u2717\u2718]|^\s*(y\s*\/\s*n|r\s*\/\s*w|right\s*\/\s*wrong)\s*$/i.test(x));if(ri>=0){map.res=ri;used.add(ri);hit++}
  for(const pass of [0,1])for(const [k,,al] of FIELDS){if(map[k]!=null)continue;const i=H.findIndex((h,j)=>!used.has(j)&&h&&(pass?al.some(a=>a.length>2&&h.includes(a)):al.includes(h)));if(i>=0){map[k]=i;used.add(i);hit++}}
+ if(rows&&rows.length){const sniff=(k,test,min)=>{if(map[k]!=null)return;let best=-1,bs=0;for(let c=0;c<H.length;c++){if(used.has(c))continue;const v=rows.map(r=>r[c]).filter(x=>String(x??'').trim()!=='');if(v.length<3)continue;const s=v.filter(test).length/v.length;if(s>bs){bs=s;best=c}}if(best>=0&&bs>=min){map[k]=best;used.add(best);hit++}};
+  sniff('res',x=>parseRes(x)!=null,.7);sniff('skill',x=>!!matchSkill(x),.6)}
  return {map,hit}}
 function build(){const sh=IM.sheets[IM.cur],M=IM.map,have=new Set(A.map(a=>a.key||keyOf(a)));const out=[],skip=[],dup=[];const seen=new Set();
  sh.rows.slice(sh.hr+1).forEach((r,i)=>{const g=k=>M[k]!=null?r[M[k]]:'';if(r.every(c=>String(c).trim()===''))return;
@@ -442,7 +445,7 @@ function renderMap(){const sh=IM.sheets[IM.cur];const hdr=sh.rows[sh.hr]||[];con
  ${b.skip.length?`<details><summary>Rows that will be skipped</summary><ul class="sm">${b.skip.slice(0,40).map(s=>`<li>Row ${s.row}: ${esc(s.why)}</li>`).join('')}${b.skip.length>40?'<li>…</li>':''}</ul></details>`:''}
  <div class="row" style="margin-top:10px"><button type="button" class="pri" id="mGo"${b.out.length?'':' disabled'}>Import ${b.out.length} question${b.out.length===1?'':'s'}</button><button type="button" id="mX">Cancel</button></div>`;
  $('map').querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{IM.map[s.dataset.k]=s.value===''?null:+s.value;renderMap()});
- if($('mSheet'))$('mSheet').onchange=e=>{IM.cur=+e.target.value;const s=IM.sheets[IM.cur];IM.map=guess(s.rows[s.hr]).map;renderMap()};
+ if($('mSheet'))$('mSheet').onchange=e=>{IM.cur=+e.target.value;const s=IM.sheets[IM.cur];IM.map=guess(s.rows[s.hr],s.rows.slice(s.hr+1,s.hr+41)).map;renderMap()};
  $('mX').onclick=()=>{IM=null;$('map').innerHTML='';$('imF').value=''};
  $('mGo').onclick=async()=>{const {out}=build();$('mGo').disabled=true;
   const items=out.map(a=>[nid(),a]);const ids=items.map(x=>x[0]);$('mGo').textContent='Importing…';await putMany('attempts',items);IM=null;$('map').innerHTML='';$('imF').value='';$('imP').value='';
