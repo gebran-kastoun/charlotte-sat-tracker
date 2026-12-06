@@ -10,13 +10,14 @@
 /* VOICE: quiet, clinical working tool; a tutor's ledger, nothing decorative.
    IDEA: an answer sheet + score report: each logged question fills a bubble, skills sort themselves.
    PICTURE: the log bar itself on top, then the three-column skill sort as the main figure.
-   COLOUR and TYPE: white / near-black ink, one deep teal; red-ish and amber only as status marks. Inter.
+   COLOUR and TYPE: Flexoki paper and ink, one blue accent; red, orange, green only as status marks. Inter.
    LAYOUT: one column up to 1100px; log bar, focus line, skill sort, then redo, tests, history, sync. */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0f1314);--ink:light-dark(#14161a,#e8ecec);--mut:light-dark(#5d646b,#9aa5a8);
---line:light-dark(#e3e6e8,#263033);--soft:light-dark(#f5f7f7,#161c1e);
---ac:light-dark(#0b5d63,#5cc3c9);--acs:light-dark(#e6f1f1,#123033);
---learn:light-dark(#b42318,#ff8a7a);--prac:light-dark(#a15c00,#f2b45a);--solid:light-dark(#0b5d63,#5cc3c9)}
+/* Flexoki palette by Steph Ango (stephango.com/flexoki): paper + ink, light uses 600 accents, dark uses 400 */
+--bg:light-dark(#FFFCF0,#100F0F);--ink:light-dark(#100F0F,#CECDC3);--mut:light-dark(#6F6E69,#878580);
+--line:light-dark(#E6E4D9,#282726);--soft:light-dark(#F2F0E5,#1C1B1A);
+--ac:light-dark(#205EA6,#4385BE);--acs:light-dark(#E1ECEB,#1A2A38);
+--learn:light-dark(#AF3029,#D14D41);--prac:light-dark(#BC5215,#DA702C);--solid:light-dark(#66800B,#879A39)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 [hidden]{display:none!important}
 .card{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--bg)}
