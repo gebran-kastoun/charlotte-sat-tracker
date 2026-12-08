@@ -26,6 +26,7 @@
 .card>.scroll:first-child table th{border-top:0}
 details.card{margin-top:16px;padding:10px 20px}details.card>summary{color:var(--ink);font-weight:500;line-height:32px}details.card[open]{padding-bottom:18px}.two>.card{margin-top:0}
 *{box-sizing:border-box;min-width:0}
+html{scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:24px 0 8px}.hr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -205,6 +206,7 @@ const SHORT={'Nonlinear equations in one variable and systems of equations in tw
 const short=s=>SHORT[s]||s;
 const SECN={RW:'Reading and Writing',M:'Math'};
 const $=id=>document.getElementById(id);
+document.addEventListener('wheel',e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.type==='number'&&document.activeElement===t)t.blur()},{passive:true});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
