@@ -95,7 +95,7 @@ td.num,th.num{text-align:right}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Charlotte’s SAT tracker</h1><span class="mut" id="headline"></span></header>
+<header><h1>Charlotte’s SAT tracker</h1></header>
 <div class="navrow"><nav id="nav"><a href="#log">Log</a><a href="#skills">Skills</a><a href="#redo">Redo<span class="c" id="redoBadge"></span></a><a href="#tests">Scores</a><a href="#history">History</a><a href="#sync">Import / export</a></nav><div class="seg" id="secSw" role="group" aria-label="Section"><button type="button" data-s="" class="on">Both</button><button type="button" data-s="RW">English</button><button type="button" data-s="M">Math</button></div></div>
 <div id="status"></div>
 <form id="connect" class="log" hidden style="margin:12px 0"><b>Connect your Google Sheet</b><span class="sm mut">Paste the web app link from Apps Script (it starts with https://script.google.com/macros/s/). It's saved in this browser only, so do this once on each computer.</span><div class="row"><input id="apiIn" class="grow" placeholder="https://script.google.com/macros/s/…/exec" required><button class="pri">Connect</button></div></form>
@@ -347,7 +347,7 @@ $('redoT').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)r
 function renderScores(){
  const L=[...S].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  const last=L[L.length-1];
- if(last){const t=last.rw+last.m;$('latest').textContent=t;$('gap').textContent=`${last.test}, ${fmtD(last.date)}. R&W ${last.rw}, Math ${last.m}.`;$('headline').textContent=`Latest score ${t}`}
+ if(last){const t=last.rw+last.m;$('latest').textContent=t;$('gap').textContent=`${last.test}, ${fmtD(last.date)}. R&W ${last.rw}, Math ${last.m}.`}
  else{$('latest').textContent='–';$('gap').textContent='Add a score to start the trend.'}
  $('scoreT').innerHTML=L.length?'<thead><tr><th>Date</th><th>Test</th><th class="num">R&amp;W</th><th class="num">Math</th><th class="num">Total</th><th></th></tr></thead><tbody>'+[...L].reverse().map(s=>`<tr><td>${esc(fmtD(s.date))}</td><td>${esc(s.test)}</td><td class="num">${esc(s.rw)}</td><td class="num">${esc(s.m)}</td><td class="num"><b>${esc(s.rw+s.m)}</b></td><td><button type="button" class="link" data-id="${esc(s.id)}">Delete</button></td></tr>`).join('')+'</tbody>':'';
  drawChart();
