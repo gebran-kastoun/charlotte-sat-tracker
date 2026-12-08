@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Charlotte SAT tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, clinical working tool; a tutor's ledger, nothing decorative.
    IDEA: an answer sheet + score report: each logged question fills a bubble, skills sort themselves.
    PICTURE: the log bar itself on top, then the three-column skill sort as the main figure.
-   COLOUR and TYPE: Flexoki paper and ink, one blue accent; red, orange, green only as status marks. Inter.
+   COLOUR and TYPE: white, ink #0a0a0a, greys, orange #ff4f00 pointer only; status red/amber/green. Geist.
    LAYOUT: one column up to 1100px; log bar, focus line, skill sort, then redo, tests, history, sync. */
 :root{color-scheme:light dark;
-/* Flexoki palette by Steph Ango (stephango.com/flexoki): paper + ink, light uses 600 accents, dark uses 400 */
---bg:light-dark(#FFFFFF,#100F0F);--ink:light-dark(#100F0F,#CECDC3);--mut:light-dark(#6F6E69,#878580);
---line:light-dark(#E6E6E3,#282726);--soft:light-dark(#F6F6F4,#1C1B1A);
---ac:light-dark(#205EA6,#4385BE);--acs:light-dark(#E1ECEB,#1A2A38);
---learn:light-dark(#AF3029,#D14D41);--prac:light-dark(#BC5215,#DA702C);--solid:light-dark(#66800B,#879A39)}
+/* Spec C: precision instrument. Geist; white, ink, greys, orange pointer only; status red/amber/green */
+--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0a0a0a,#ededed);--mut:light-dark(#737373,#a1a1a1);
+--line:light-dark(#e5e5e5,#262626);--soft:light-dark(#f5f5f5,#171717);
+--ac:light-dark(#0a0a0a,#ededed);--acs:light-dark(#f5f5f5,#171717);--pt:#ff4f00;
+--learn:light-dark(#dc2626,#f87171);--prac:light-dark(#d97706,#fbbf24);--solid:light-dark(#16a34a,#4ade80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 [hidden]{display:none!important}
 .card{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--bg)}
@@ -26,15 +26,15 @@
 .card>.scroll:first-child table th{border-top:0}
 details.card{margin-top:16px;padding:10px 20px}details.card>summary{color:var(--ink);font-weight:500;line-height:32px}details.card[open]{padding-bottom:18px}.two>.card{margin-top:0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:28px 0 8px}
-h1{font-size:clamp(26px,3.2vw,34px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
-h2{font-size:20px;margin:0 0 12px;font-weight:600}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:24px 0 8px}.hr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:600;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px;font-weight:600;letter-spacing:-.02em}
 .mut{color:var(--mut)}.sm{font-size:14px}
-nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:8px 0 4px}
-nav a{color:var(--mut);text-decoration:none;font-size:15px;font-weight:500;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px}nav a:hover{color:var(--ink)}nav a.on{color:var(--ink);border-color:var(--ink)}
-.navrow{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;border-bottom:1px solid var(--line);margin-top:8px}.navrow nav{border:0;margin:0}#secSw{margin:0 0 6px auto}#secSw button{min-height:36px;font-size:14px;min-width:0;padding:0 12px}
+nav{display:flex;gap:2px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:3px}
+nav a{color:var(--mut);text-decoration:none;font-size:13px;font-weight:500;padding:7px 12px;border-radius:8px}nav a:hover{color:var(--ink)}nav a.on{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+#secSw button{min-height:34px;font-size:13px;min-width:0;padding:0 12px}
 .next{font-size:13px;margin-top:4px;color:var(--ink)}.warn{font-size:14px;color:var(--prac);min-height:0}
 nav .c{font-size:12px;margin-left:6px;color:var(--mut)}
 section{display:none;padding:28px 0 48px}section.on{display:block}
@@ -62,11 +62,11 @@ button.link{border:0;background:none;padding:0 6px;min-height:32px;color:var(--m
 /* focus + sort */
 .focus{font-size:18px;margin:0 0 6px}.focus b{font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.col{border:1px solid var(--line);border-top:4px solid;border-radius:12px;padding:12px 16px 6px}.col h3{font-size:15px;margin:0 0 4px;display:flex;justify-content:space-between}.col .sk:last-child{border-bottom:0}
-.col.learn{border-top-color:var(--learn)}.col.prac{border-top-color:var(--prac)}.col.solid{border-top-color:var(--solid)}.col.learn h3{color:var(--learn)}.col.prac h3{color:var(--prac)}.col.solid h3{color:var(--solid)}
-.sk{padding:10px 0;border-bottom:1px solid var(--line)}
-.sk .n{font-weight:500;font-size:15px;line-height:1.3}.sk .d{font-size:13px;color:var(--mut)}
-.bar{height:6px;background:var(--line);border-radius:3px;margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+.col{border:1px solid var(--line);border-radius:12px;padding:16px}.col h3{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin:0 0 2px}.col h3 i{width:8px;height:8px;border-radius:50%;flex:none}.col h3 .ct{margin-left:auto;color:var(--mut);font-weight:500;font-variant-numeric:tabular-nums}.col .cd{margin:0 0 6px;color:var(--mut);font-size:13px}.col .sk:last-child{border-bottom:0;padding-bottom:0}
+.col.learn h3 i{background:var(--learn)}.col.prac h3 i{background:var(--prac)}.col.solid h3 i{background:var(--solid)}
+.sk{padding:12px 0;border-top:1px solid var(--line)}
+.sk .n{display:flex;justify-content:space-between;gap:8px;font-weight:500;font-size:15px;line-height:1.3}.sk .n b{font-weight:600;font-variant-numeric:tabular-nums}.sk .d{font-size:13px;color:var(--mut)}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
 .learn .bar{color:var(--learn)}.prac .bar{color:var(--prac)}.solid .bar{color:var(--solid)}
 .empty{color:var(--mut);font-size:14px;padding:10px 0}
 details{margin-top:16px}summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
@@ -82,6 +82,7 @@ td.num,th.num{text-align:right}
 .tag.w{color:var(--learn);border-color:currentColor}.tag.r{color:var(--solid);border-color:currentColor}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}
+.scale{padding:20px 24px 8px}.sh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 24px}.sh .v{font-size:40px;font-weight:600;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.sh .v small{font-size:15px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:10px}.dd{display:flex;gap:24px;font-size:13px;color:var(--mut)}.dd b{display:block;color:var(--ink);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.fig.sc{min-height:100px;height:100px;margin-top:4px}.sc text{font-size:12px;fill:var(--mut)}.sc .lab{font-weight:600;fill:var(--ink);font-size:13px}
 .big{font-size:clamp(28px,4vw,40px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
 #toast.on{display:flex}#toast button{min-height:32px;background:none;color:var(--bg);border-color:var(--bg);padding:0 10px}
@@ -95,8 +96,7 @@ td.num,th.num{text-align:right}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Charlotte’s SAT tracker</h1></header>
-<div class="navrow"><nav id="nav"><a href="#log">Log</a><a href="#skills">Skills</a><a href="#redo">Redo<span class="c" id="redoBadge"></span></a><a href="#tests">Scores</a><a href="#history">History</a><a href="#sync">Import / export</a></nav><div class="seg" id="secSw" role="group" aria-label="Section"><button type="button" data-s="" class="on">Both</button><button type="button" data-s="RW">English</button><button type="button" data-s="M">Math</button></div></div>
+<header><h1>Charlotte’s SAT tracker</h1><div class="hr"><nav id="nav"><a href="#log">Log</a><a href="#skills">Skills</a><a href="#redo">Redo<span class="c" id="redoBadge"></span></a><a href="#tests">Scores</a><a href="#history">History</a><a href="#sync">Import / export</a></nav><div class="seg" id="secSw" role="group" aria-label="Section"><button type="button" data-s="" class="on">Both</button><button type="button" data-s="RW">English</button><button type="button" data-s="M">Math</button></div></div></header>
 <div id="status"></div>
 <form id="connect" class="log" hidden style="margin:12px 0"><b>Connect your Google Sheet</b><span class="sm mut">Paste the web app link from Apps Script (it starts with https://script.google.com/macros/s/). It's saved in this browser only, so do this once on each computer.</span><div class="row"><input id="apiIn" class="grow" placeholder="https://script.google.com/macros/s/…/exec" required><button class="pri">Connect</button></div></form>
 
@@ -151,10 +151,11 @@ td.num,th.num{text-align:right}
 
 <section id="tests">
 <h2>Practice test scores</h2>
-<div class="two">
+<div class="card scale"><div class="sh"><div class="v"><span id="latest">–</span><small id="latestT"></small></div><div class="dd" id="gap"></div></div><div class="fig sc" id="scale"><svg role="img" aria-label="Each test on the 400 to 1600 scale"></svg></div></div>
+<div class="two" style="margin-top:16px">
  <div class="card"><h3>Total score over time</h3><div class="fig" id="chart"><svg role="img" aria-label="Total score trend"></svg></div></div>
  <div class="card">
-  <h3>Latest test</h3><div class="big" id="latest">–</div><p class="sm mut" id="gap" style="margin:6px 0 16px"></p>
+  <h3>Add a score</h3>
   <form id="scoreF" class="row">
    <label class="f">Date<input type="date" id="sDate" class="w-date" required></label>
    <label class="f">Test<input id="sTest" list="tests" placeholder="Bluebook Test 4" style="width:160px" required></label>
@@ -317,8 +318,8 @@ function renderSkills(){
  G.learn.sort((a,b)=>a.acc-b.acc);G.prac.sort((a,b)=>a.acc-b.acc);G.solid.sort((a,b)=>b.acc-a.acc);
  const nx=[...G.learn,...G.prac].slice(0,3);
  $('focus').innerHTML=st.some(r=>r.g!=='untested')?(nx.length?'Next up: '+nx.map(r=>`<b>${esc(short(r.name))}</b> <span class="mut">(${r.g==='learn'?'learn':'practice'})</span>`).join(', ')+'.':'Nothing below the solid line right now. Push harder questions.'):'Log a few questions and skills will start sorting themselves here. Each skill needs '+CFG.minRank+' questions to be sorted.';
- const col=(k,t,sub)=>`<div class="col ${k}"><h3><span>${t}</span><span>${G[k].length}</span></h3>${G[k].length?G[k].map(r=>`<div class="sk"><div class="n">${esc(short(r.name))}</div><div class="bar"><i style="width:${Math.round(r.acc*100)}%"></i></div><div class="d">${esc(r.sec==='RW'?'R&W':'Math')} · ${esc(why(r))}</div>${k!=='solid'?`<div class="next">Next set: ${esc(nextSet(r))}</div>`:''}</div>`).join(''):`<div class="empty">${sub}</div>`}</div>`;
- $('cols').innerHTML=col('learn','Needs to learn','No skills here.')+col('prac','Needs practice','No skills here.')+col('solid','Solid','Not yet. Solid takes '+CFG.minSolid+'+ questions at '+CFG.solid+'%+.');
+ const col=(k,t,sub,cd)=>`<div class="col ${k}"><h3><i></i><span>${t}</span><span class="ct">${G[k].length}</span></h3><p class="cd">${cd}</p>${G[k].length?G[k].map(r=>`<div class="sk"><div class="n"><span>${esc(short(r.name))}</span><b>${Math.round(r.acc*100)}%</b></div><div class="bar"><i style="width:${Math.round(r.acc*100)}%"></i></div><div class="d">${esc(r.sec==='RW'?'R&W':'Math')} · ${esc(why(r).replace(/^\d+% · /,''))}</div>${k!=='solid'?`<div class="next">Next set: ${esc(nextSet(r))}</div>`:''}</div>`).join(''):`<div class="empty">${sub}</div>`}</div>`;
+ $('cols').innerHTML=col('learn','Needs to learn','No skills here.','Under '+CFG.learn+'%, mostly content misses')+col('prac','Needs practice','No skills here.','In between, or careless and timing misses')+col('solid','Solid','Not yet.',CFG.solid+'% or more on '+CFG.minSolid+'+ questions');
  $('untested').querySelector('summary').textContent=`Not enough data yet: ${G.untested.length} skill${G.untested.length===1?'':'s'}`;
  $('untestedList').innerHTML=G.untested.map(r=>`<div class="sm"><span>${esc(short(r.name))}</span> <span class="mut">${r.n}/${CFG.minRank}</span></div>`).join('');
  const dom={};const now=new Date();
@@ -347,8 +348,9 @@ $('redoT').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b)r
 function renderScores(){
  const L=[...S].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  const last=L[L.length-1];
- if(last){const t=last.rw+last.m;$('latest').textContent=t;$('gap').textContent=`${last.test}, ${fmtD(last.date)}. R&W ${last.rw}, Math ${last.m}.`}
- else{$('latest').textContent='–';$('gap').textContent='Add a score to start the trend.'}
+ if(last){const t=last.rw+last.m,prev=L[L.length-2];$('latest').textContent=t;$('latestT').textContent=`${last.test}, ${fmtD(last.date)}`;$('gap').innerHTML=`<div>R&amp;W<b>${esc(last.rw)}</b></div><div>Math<b>${esc(last.m)}</b></div>`+(prev?`<div>Since ${esc(short2(prev.test))}<b>${t-prev.rw-prev.m>=0?'+':''}${t-prev.rw-prev.m}</b></div>`:'')}
+ else{$('latest').textContent='–';$('latestT').textContent='';$('gap').textContent='Add a score to start the trend.'}
+ drawScale();
  $('scoreT').innerHTML=L.length?'<thead><tr><th>Date</th><th>Test</th><th class="num">R&amp;W</th><th class="num">Math</th><th class="num">Total</th><th></th></tr></thead><tbody>'+[...L].reverse().map(s=>`<tr><td>${esc(fmtD(s.date))}</td><td>${esc(s.test)}</td><td class="num">${esc(s.rw)}</td><td class="num">${esc(s.m)}</td><td class="num"><b>${esc(s.rw+s.m)}</b></td><td><button type="button" class="link" data-id="${esc(s.id)}">Delete</button></td></tr>`).join('')+'</tbody>':'';
  drawChart();
 }
@@ -365,12 +367,26 @@ function drawChart(){
  const x=d=>m.l+(pdate(d).getTime()-t0)/(t1-t0)*(W-m.l-m.r)*(L.length>1?1:0)+(L.length>1?0:(W-m.l-m.r)/2);
  const y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
  let g='';for(let v=lo;v<=hi;v+=100){if(W<520&&v%200)continue;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".1"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".55">${v}</text>`}
- g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(1400)}" y2="${y(1400)}" stroke="var(--ac)" stroke-dasharray="5 4"/><text x="${W-m.r}" y="${y(1400)-6}" text-anchor="end" font-size="12" fill="var(--ac)">Goal 1400</text>`;
- g+=`<polyline fill="none" stroke="currentColor" stroke-width="2" points="${L.map((s,i)=>x(s.date)+','+y(tot[i])).join(' ')}"/>`;
+  g+=`<polyline fill="none" stroke="currentColor" stroke-width="2" points="${L.map((s,i)=>x(s.date)+','+y(tot[i])).join(' ')}"/>`;
  L.forEach((s,i)=>{const cx=x(s.date),cy=y(tot[i]);g+=`<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="2"/><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">${tot[i]}</text>`;
   if(W>=520||i===0||i===L.length-1)g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".55">${esc(new Date(pdate(s.date)).toLocaleDateString(undefined,{month:'short',year:'2-digit'}))}</text>`});
  svg.innerHTML=g}
 const ro=new ResizeObserver(drawChart);ro.observe(svg);
+const ssv=document.querySelector('#scale svg');
+function drawScale(){
+ const W=ssv.clientWidth,H=ssv.clientHeight;if(!W)return;const L=[...S].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ const m=22,y=60,x=v=>m+(Math.max(400,Math.min(1600,v))-400)/1200*(W-2*m);
+ let g=`<line x1="${m}" x2="${W-m}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ for(let v=400;v<=1600;v+=50){const big=v%200===0;g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${y}" y2="${y+(big?10:5)}" stroke="var(--ink)" opacity="${big?1:.3}"/>`;if(big&&(W>520||v%400===0))g+=`<text x="${x(v)}" y="${y+26}" text-anchor="middle">${v}</text>`}
+ if(L.length){const tot=L.map(s=>s.rw+s.m),f=L[0],l=L[L.length-1],tf=tot[0],tl=tot[tot.length-1];
+  if(L.length>1)g+=`<rect x="${x(Math.min(tf,tl))}" y="${y-4}" width="${Math.abs(x(tl)-x(tf))}" height="4" fill="var(--pt)" opacity=".35"/>`;
+  L.forEach((s,i)=>{if(i&&i<L.length-1)g+=`<path d="M${x(tot[i])-4} ${y-10}h8l-4 6z" fill="var(--mut)" opacity=".6"/>`});
+  const lab=(s,t,last,row)=>`<path d="M${x(t)-6} ${y-14}h12l-6 9z" fill="${last?'var(--pt)':'var(--mut)'}"/><text class="lab" x="${x(t)}" y="${y-20-row*18}" text-anchor="middle">${esc(short2(s.test))} ${t}</text>`;
+  const tight=L.length>1&&Math.abs(x(tl)-x(tf))<150;
+  if(L.length>1)g+=lab(f,tf,false,tight?1:0);g+=lab(l,tl,true,0)}
+ ssv.innerHTML=g}
+const short2=t=>String(t).replace(/^Bluebook Test /,'Test ').replace(/^PSAT\/NMSQT$/,'PSAT');
+const ro2=new ResizeObserver(drawScale);ro2.observe(ssv);
 
 function renderHist(){
  const q=norm($('hq').value),f=$('hf').value;
