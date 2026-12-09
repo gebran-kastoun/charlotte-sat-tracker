@@ -89,6 +89,19 @@ td.num,th.num{text-align:right}
 #toast.on{display:flex}#toast button{min-height:32px;background:none;color:var(--bg);border-color:var(--bg);padding:0 10px}
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
 .scroll{overflow-x:auto}
+.pm{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-bottom:12px}.pm b{color:var(--ink);font-weight:600}
+.pt{font-size:17px;line-height:1.6;margin:0 0 18px;max-width:68ch}
+.chs{display:grid;gap:8px;max-width:640px}
+.chs button{display:flex;gap:14px;align-items:baseline;justify-content:flex-start;text-align:left;padding:10px 14px;line-height:1.45;font-weight:400}
+.chs button .l{font-weight:600;min-width:1em}
+.chs button.right{border-color:var(--solid);color:var(--solid);box-shadow:inset 0 0 0 1px var(--solid)}
+.chs button.wrong{border-color:var(--learn);color:var(--learn);box-shadow:inset 0 0 0 1px var(--learn)}
+.chs button:disabled{cursor:default}
+.fb{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;line-height:1.55;max-width:68ch}
+.fb .res{font-weight:600}.fb .res.r{color:var(--solid)}.fb .res.w{color:var(--learn)}
+.fb .tr{color:var(--mut);font-size:14px;margin-top:6px}
+.pc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.pc button{min-height:36px;font-size:14px}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.r{background:var(--solid)}.dots i.w{background:var(--learn)}.dots i.c{outline:2px solid var(--ink);outline-offset:1px}
 @media(max-width:800px){.cols,.two,.doms{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
@@ -97,7 +110,7 @@ td.num,th.num{text-align:right}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Charlotte’s SAT tracker</h1><div class="hr"><nav id="nav"><a href="#log">Log</a><a href="#skills">Skills</a><a href="#redo">Redo<span class="c" id="redoBadge"></span></a><a href="#tests">Scores</a><a href="#history">History</a><a href="#sync">Import / export</a></nav><div class="seg" id="secSw" role="group" aria-label="Section"><button type="button" data-s="" class="on">Both</button><button type="button" data-s="RW">English</button><button type="button" data-s="M">Math</button></div></div></header>
+<header><h1>Charlotte’s SAT tracker</h1><div class="hr"><nav id="nav"><a href="#log">Log</a><a href="#skills">Skills</a><a href="#redo">Redo<span class="c" id="redoBadge"></span></a><a href="#practice">Practice</a><a href="#tests">Scores</a><a href="#history">History</a><a href="#sync">Import / export</a><a href="https://drive.google.com/drive/folders/1epl88ylRXYT-6zyZBArdLpwKH9BsFCz8" target="_blank" rel="noopener">Homework ↗</a></nav><div class="seg" id="secSw" role="group" aria-label="Section"><button type="button" data-s="" class="on">Both</button><button type="button" data-s="RW">English</button><button type="button" data-s="M">Math</button></div></div></header>
 <div id="status"></div>
 <form id="connect" class="log" hidden style="margin:12px 0"><b>Connect your Google Sheet</b><span class="sm mut">Paste the web app link from Apps Script (it starts with https://script.google.com/macros/s/). It's saved in this browser only, so do this once on each computer.</span><div class="row"><input id="apiIn" class="grow" placeholder="https://script.google.com/macros/s/…/exec" required><button class="pri">Connect</button></div></form>
 
@@ -150,6 +163,12 @@ td.num,th.num{text-align:right}
 <div class="card"><div class="scroll"><table class="stack" id="redoT"></table></div></div>
 </section>
 
+<section id="practice">
+<h2>Practice</h2><p class="lead">Original SAT-style questions, picked from the skills she’s missing most. Every answer is saved to the tracker, and misses go to the Redo queue.</p>
+<div class="card" style="margin-bottom:16px"><div class="row"><label class="f grow">What to practice<select id="pSel"></select></label><button type="button" class="pri" id="pGo">Start 5 questions</button></div></div>
+<div id="pBox"></div>
+</section>
+
 <section id="tests">
 <h2>Practice test scores</h2>
 <div class="card scale"><div class="sh"><div class="v"><span id="latest">–</span><small id="latestT"></small></div><div class="dd" id="gap"></div></div><div class="fig sc" id="scale"><svg role="img" aria-label="Each test on the 400 to 1600 scale"></svg></div></div>
@@ -188,6 +207,7 @@ td.num,th.num{text-align:right}
 </section>
 
 </div>
+<script src="bank.js"></script>
 <div id="toast"><span id="tMsg"></span><button type="button" id="tUndo">Undo</button></div>
 
 <script>
@@ -222,6 +242,7 @@ const inSec=a=>!SEC||a.sec===SEC;
 
 /* ---------- storage: Google Sheet via Apps Script ---------- */
 let API='';try{API=localStorage.getItem('sheetApi')||''}catch(e){}
+{const m=location.hash.match(/[#&]connect=([^&]+)/);if(m){const v=decodeURIComponent(m[1]);if(/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){API=v;try{localStorage.setItem('sheetApi',v)}catch(e){}}history.replaceState(null,'',location.pathname+location.search)}}
 const status=(m)=>{const s=$('status');s.textContent=m||'';s.classList.toggle('on',!!m)};
 const QH=['Date','Source','Question ID','Section','Domain','Skill','Difficulty','Result','Cause','Notes','Redo status','Is redo','Redo misses','Logged at','Row ID'];
 const qRow=(a,id)=>{const r=rowOf(a);const o={};QH.slice(0,12).forEach((h,i)=>o[h]=r[i]??'');o['Redo misses']=a.tries||'';o['Logged at']=a.ts||'';o['Row ID']=id;return o};
@@ -311,7 +332,7 @@ function why(r){const m=r.miss,t=m.content+m.careless+m.timing;let s=`${Math.rou
  if(r.more>0)s+=` · ${r.more} more to confirm solid`;return s}
 
 /* ---------- render ---------- */
-function render(){renderToday();renderSkills();renderRedo();renderScores();renderHist()}
+function render(){renderToday();renderSkills();renderRedo();renderScores();renderHist();if(window.pReady)fillPSel()}
 function renderToday(){const t=$('fDate').value||today();const L=A.filter(a=>a.date===t&&!a.isRedo);const r=L.filter(a=>a.ok).length;
  $('today').textContent=L.length?`Logged for ${fmtD(t)}: ${L.length} question${L.length>1?'s':''}, ${r} right (${Math.round(r/L.length*100)}%).`:`Nothing logged for ${fmtD(t)} yet. Pick a skill and difficulty, then click Right or Wrong.`}
 $('fDate').onchange=renderToday;
@@ -479,7 +500,56 @@ function renderMap(){const sh=IM.sheets[IM.cur];const hdr=sh.rows[sh.hr]||[];con
   toast(`Imported ${ids.length} questions`,()=>delMany('attempts',ids))}}
 $('imF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();await readRows(/\.(csv|tsv|txt)$/i.test(f.name)?new TextDecoder().decode(buf):buf)}catch(err){toast(err.message||'Couldn’t read that file')}};
 $('imRead').onclick=async()=>{const t=$('imP').value.trim();if(!t){toast('Paste rows first');return}try{await readRows(t)}catch(err){toast(err.message||'Couldn’t read those rows')}};
-const VIEWS=['log','skills','redo','tests','history','sync'];
+/* ---------- practice bank ---------- */
+const BANK=(window.BANK||[]).filter(q=>SK[q.s]),PSRC='Practice bank',DN={E:'Easy',M:'Medium',H:'Hard'},DR={E:0,M:1,H:2};
+let pset=[],pi=0,pmode='auto';
+const pDone=()=>{const m=new Set();for(const a of A)if(a.src===PSRC&&a.qid)m.add(a.qid);return m};
+const pMissed=()=>A.filter(a=>a.src===PSRC&&!a.ok&&a.redo==='open'&&!a.isRedo&&inSec(a)&&BANK.some(q=>q.id===a.qid));
+function pOrder(){const R={learn:0,prac:1,untested:2,solid:3};return stats().filter(r=>inSec(r)).sort((a,b)=>R[a.g]-R[b.g]||(a.acc??1)-(b.acc??1)).map(r=>r.name)}
+function fillPSel(){const el=$('pSel');if(!el)return;const cur=el.value||pmode;const done=pDone();const miss=pMissed().length;const left=s=>BANK.filter(q=>q.s===s&&!done.has(q.id)).length;
+ const skills=[...new Set(BANK.map(q=>q.s))].filter(s=>inSec(SK[s]));
+ el.innerHTML=`<option value="auto">Her weakest skills (recommended)</option>`+(miss?`<option value="missed">Retry her practice misses (${miss})</option>`:'')+
+  `<optgroup label="One skill">`+skills.map(s=>`<option value="${esc(s)}">${esc(short(s))} · ${left(s)} new</option>`).join('')+'</optgroup>';
+ el.value=[...el.options].some(o=>o.value===cur)?cur:'auto'}
+function pStart(){const v=$('pSel').value;pmode=v;const done=pDone();let qs=[];const byD=(a,b)=>DR[a.d]-DR[b.d];
+ if(v==='missed'){const seen=new Set();for(const a of pMissed()){if(seen.has(a.qid))continue;seen.add(a.qid);qs.push({q:BANK.find(b=>b.id===a.qid),orig:a.id})}}
+ else{const fresh=s=>BANK.filter(q=>q.s===s&&!done.has(q.id)).sort(byD);
+  if(v==='auto'){for(const s of pOrder()){const f=fresh(s);if(!f.length)continue;qs.push(...f.slice(0,qs.length?2:3).map(q=>({q})));if(qs.length>=5)break}}
+  else qs=fresh(v).map(q=>({q}))}
+ pset=qs.slice(0,5);pi=0;renderP();$('pBox').scrollIntoView({block:'nearest'})}
+const pnum=s=>{s=String(s).replace(/[,\s$%]/g,'');const m=/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/.exec(s);if(m)return m[1]/m[2];return s===''?NaN:+s};
+function renderP(){const box=$('pBox');
+ if(!pset.length){box.innerHTML=`<div class="card empty">${pmode==='missed'?'No practice misses to retry.':pmode==='auto'&&!BANK.length?'The question bank didn’t load. Reload the page.':'Pick what to practice, then press Start.'+(pmode!=='auto'&&pmode!=='missed'&&BANK.some(q=>q.s===pmode)?' She has done every question for this skill, so Claude needs to add more.':'')}</div>`;return}
+ const dots=`<div class="dots">${pset.map((it,i)=>`<i class="${it.ok===true?'r':it.ok===false?'w':''}${i===pi?' c':''}"></i>`).join('')}</div>`;
+ if(pi>=pset.length){const r=pset.filter(it=>it.ok).length;box.innerHTML=`<div class="card"><div class="pm">${dots}</div><p class="focus"><b>${r} of ${pset.length} right.</b> ${r===pset.length?'Nice work.':pmode==='missed'?'Anything still wrong stays in the Redo queue.':'Misses are in the Redo queue and can be retried here.'}</p><div class="pc"><button type="button" class="pri" data-p="again">Another set</button></div></div>`;return}
+ const it=pset[pi],q=it.q,L='ABCD',done=it.ok!=null;
+ const ch=q.c?`<div class="chs">${q.c.map((c,j)=>`<button type="button" data-ch="${L[j]}" ${done?'disabled':''} class="${done&&L[j]===q.a?'right':done&&L[j]===it.ans?'wrong':''}"><span class="l">${L[j]}</span><span>${esc(c)}</span></button>`).join('')}</div>`
+  :`<div class="row"><label class="f">Her answer<input id="pIn" inputmode="decimal" autocomplete="off" style="width:180px" value="${esc(it.ans||'')}" ${done?'disabled':''}></label>${done?'':'<button type="button" class="pri" data-p="check">Check</button>'}</div><p class="sm mut" style="margin:8px 0 0">Type a number. Fractions like 3/4 work too.</p>`;
+ const ans=q.c?q.a+' ('+q.c['ABCD'.indexOf(q.a)]+')':Number(q.a).toLocaleString('en-US');
+ const fb=done?`<div class="fb"><span class="res ${it.ok?'r':'w'}">${it.ok?'Right.':'Not quite.'}</span> ${it.ok?'':'The answer is '+esc(ans)+'. '}${esc(q.ex)}<div class="tr">Common trap: ${esc(q.trap)}</div>${(window.LEARN||{})[q.s]?`<div class="tr"><a href="${esc(window.LEARN[q.s])}" target="_blank" rel="noopener" style="color:var(--ink)">Learn more: free Khan Academy lesson on ${esc(short(q.s))} ↗</a></div>`:''}
+  ${!it.ok&&!it.orig?`<div class="pc"><span class="sm mut">Why did she miss it?</span><div class="seg">${[['content','Didn’t know it'],['careless','Careless'],['timing','Timing']].map(([k,t])=>`<button type="button" data-cause="${k}" class="${(it.cause||'content')===k?'on':''}">${t}</button>`).join('')}</div></div>`:''}
+  <div class="pc"><button type="button" class="pri" data-p="next">${pi+1<pset.length?'Next question':'See results'}</button></div></div>`:'';
+ box.innerHTML=`<div class="card"><div class="pm">${dots}<b>${esc(short(q.s))}</b><span>${DN[q.d]}</span><span>${it.orig?'Retry · ':''}${esc(q.id)}</span></div><p class="pt">${esc(q.t)}</p>${ch}${fb}</div>`;
+ if(!done&&!q.c)setTimeout(()=>$('pIn')&&$('pIn').focus(),0)}
+async function pAnswer(ans){const it=pset[pi],q=it.q;if(it.ok!=null)return;
+ let ok;if(q.c)ok=ans===q.a;else{const n=pnum(ans);if(isNaN(n)){toast('Type an answer first');return}ok=Math.abs(n-(+q.a))<1e-6}
+ it.ans=ans;it.ok=ok;renderP();const sk=SK[q.s];
+ if(it.orig){const o=A.find(a=>a.id===it.orig);if(!o)return;const {id,...base}=o;
+  const r={...base,date:today(),ok,isRedo:true,redo:'',ts:Date.now(),notes:'Redo of '+fmtD(o.date)+' miss'};r.key='r|'+id+'|'+r.ts;
+  await put('attempts',nid(),r);await put('attempts',id,{...base,redo:ok?'cleared':'open',tries:(o.tries||0)+(ok?0:1)});return}
+ const a={date:today(),src:PSRC,qid:q.id,sec:sk.sec,dom:sk.dom,skill:sk.name,diff:q.d,ok,cause:ok?'':'content',notes:'',redo:ok?'':'open',isRedo:false,ts:Date.now()};a.key=keyOf(a);
+ it.aid=nid();it.a=a;await put('attempts',it.aid,a)}
+$('pGo').onclick=pStart;
+$('pSel').onchange=()=>{pmode=$('pSel').value};
+$('pBox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ch)return pAnswer(b.dataset.ch);
+ if(b.dataset.p==='check')return pAnswer($('pIn').value);
+ if(b.dataset.p==='next'){pi++;renderP();return}
+ if(b.dataset.p==='again'){fillPSel();return pStart()}
+ if(b.dataset.cause){const it=pset[pi];it.cause=b.dataset.cause;renderP();if(it.aid){it.a={...it.a,cause:it.cause};await put('attempts',it.aid,it.a)}}});
+$('pBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pIn'){e.preventDefault();pAnswer(e.target.value)}});
+window.pReady=true;fillPSel();renderP();
+const VIEWS=['log','skills','redo','practice','tests','history','sync'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'log';VIEWS.forEach(k=>$(k).classList.toggle('on',k===v));$('nav').querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));window.scrollTo(0,0);if(v==='tests')drawChart()}
 addEventListener('hashchange',route);route();
 render();
