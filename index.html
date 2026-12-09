@@ -423,7 +423,7 @@ $('exX').onclick=async()=>{try{const X=await loadXL();const wb=X.utils.book_new(
 /* ---------- import ---------- */
 const FIELDS=[['date','Date',['date','day','when','attempted','date attempted']],['src','Source',['source','test','origin','from','bank','question source','practice test']],['qid','Question ID / #',['question id','q id','qid','qb id','qbid','question bank id','id','id #','question #','q #','question','question number','q','q number','number','no','problem','item']],
  ['sec','Section',['section','subject','test section']],['dom','Domain',['domain','category','content domain','area']],['skill','Skill',['skill','topic','skill topic','question type','type','concept','skill type']],
- ['diff','Difficulty',['difficulty','diff','level','e m h']],['res','Result',['result','correct','right wrong','outcome','status','got it','correct incorrect','right','score','answer']],['cause','Cause',['cause','reason','error type','mistake type','why','type of error','error']],['notes','Notes',['notes','note','comments','comment','explanation','takeaway']],['redo','Redo status',['redo status','redo']],['isr','Is redo',['is redo']]];
+ ['diff','Difficulty',['difficulty','diff','level','e m h']],['mine','Her answer',['my answer','her answer','your answer','answer given','my ans','student answer','her ans']],['res','Result / correct answer',['result','correct','right wrong','outcome','status','got it','correct incorrect','right','score','answer']],['cause','Cause',['cause','reason','error type','mistake type','why','type of error','error']],['notes','Notes',['notes','note','comments','comment','explanation','takeaway']],['redo','Redo status',['redo status','redo']],['isr','Is redo',['is redo']]];
 const RX=[[/right triangle|trig/,'Right triangles and trigonometry'],[/circle/,'Circles'],[/area|volume/,'Area and volume'],[/angle|triangle|lines/,'Lines, angles, and triangles'],
  [/nonlinear eq|quadratic eq|systems? of (non|quad)/,'Nonlinear equations in one variable and systems of equations in two variables'],[/nonlinear f|exponential|quadratic|polynomial/,'Nonlinear functions'],[/equivalent|expression/,'Equivalent expressions'],
  [/system/,'Systems of two linear equations in two variables'],[/inequalit/,'Linear inequalities in one or two variables'],[/linear f/,'Linear functions'],[/two var.*linear|linear.*two var/,'Linear equations in two variables'],[/linear eq|one var.*linear|linear.*one var/,'Linear equations in one variable'],
@@ -431,12 +431,14 @@ const RX=[[/right triangle|trig/,'Right triangles and trigonometry'],[/circle/,'
  [/probab/,'Probability and conditional probability'],[/two var|scatter/,'Two-variable data: Models and scatterplots'],[/one var|center|spread|mean|median|distribution/,'One-variable data: Distributions and measures of center and spread'],
  [/command.*quant|quantitative|\bcoe q|graph|table/,'Command of Evidence: Quantitative'],[/command|evidence|\bcoe\b/,'Command of Evidence: Textual'],[/central|main idea|details|\bcid\b/,'Central Ideas and Details'],[/infer/,'Inferences'],
  [/words? in context|vocab|\bwic\b/,'Words in Context'],[/structure and purpose|text structure|purpose|\btsp\b/,'Text Structure and Purpose'],[/cross|\bctc\b/,'Cross-Text Connections'],[/synthesis|\brs\b/,'Rhetorical Synthesis'],[/transition/,'Transitions'],
- [/boundar|punctuat|comma|semicolon|colon/,'Boundaries'],[/form|sense|grammar|agreement|tense|pronoun|modifier|\bfss\b/,'Form, Structure, and Sense']];
+ [/bound[ae]?r|punctuat|comma|semicolon|colon/,'Boundaries'],[/form|sense|grammar|agreement|tense|pronoun|modifier|\bfss\b/,'Form, Structure, and Sense']];
 const SKN={};for(const s in SK)SKN[norm(s)]=s;
 function matchSkill(v){const n=norm(v);if(!n)return null;if(SKN[n])return SKN[n];for(const k in SKN)if(n.includes(k)||k.startsWith(n)&&n.length>8)return SKN[k];for(const [r,s] of RX)if(r.test(n))return s;return null}
 function parseRes(v){const n=norm(v);if(v===true||v===1||/^(right|correct|yes|y|true|1|c|r|ok|got it|✓|✔)$/.test(n)||/^(✓|✔)/.test(String(v).trim()))return true;if(v===false||v===0||/^(wrong|incorrect|no|n|false|0|x|w|miss|missed|i)$/.test(n)||/^(✗|✘|×)/.test(String(v).trim()))return false;if(/incorrect|wrong|miss/.test(n))return false;if(/correct|right/.test(n))return true;return null}
+function resFromAns(mine,corr,txt){const m=norm(mine),c=norm(corr);if(!m&&!c)return null;if(/\bhelp\b|w help|with help/.test(m+' '+norm(txt)))return false;
+ if(/^(yes|y|right|correct|true|ok|got it)$/.test(c))return true;if(/^(no|n|wrong|incorrect|false|miss|missed)$/.test(c))return false;if(!c)return false;return m===c}
 function parseDiff(v){const n=norm(v);if(/^(e|easy|1|low)$/.test(n))return'E';if(/^(h|hard|3|high|difficult)$/.test(n))return'H';if(/^(m|med|medium|2)$/.test(n))return'M';return 'M'}
-function parseCause(v){const n=norm(v);if(!n)return'';if(/careless|silly|misread|sloppy|arith/.test(n))return'careless';if(/tim|rush|ran out/.test(n))return'timing';return'content'}
+function parseCause(v){const n=norm(v);if(!n)return'';if(/careless|silly|misread|sloppy|arith|stupid|over ?thought|mix ?up|typo/.test(n))return'careless';if(/tim|rush|ran out/.test(n))return'timing';return'content'}
 function parseDate(v){if(v instanceof Date&&!isNaN(v))return iso(v);if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return iso(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
  const s=String(v??'').trim();let m;if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
  if(m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(s)){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(m[1])+'-'+pad(m[2])}
@@ -452,14 +454,15 @@ function guess(hdr,rows){const H=(hdr||[]).map(norm);const map={};let hit=0;cons
  if(rows&&rows.length){const sniff=(k,test,min)=>{if(map[k]!=null)return;let best=-1,bs=0;for(let c=0;c<H.length;c++){if(used.has(c))continue;const v=rows.map(r=>r[c]).filter(x=>String(x??'').trim()!=='');if(v.length<3)continue;const s=v.filter(test).length/v.length;if(s>bs){bs=s;best=c}}if(best>=0&&bs>=min){map[k]=best;used.add(best);hit++}};
   sniff('res',x=>parseRes(x)!=null,.7);sniff('skill',x=>!!matchSkill(x),.6)}
  return {map,hit}}
-function build(){const sh=IM.sheets[IM.cur],M=IM.map,have=new Set(A.map(a=>a.key||keyOf(a)));const out=[],skip=[],dup=[];const seen=new Set();
+function build(){const sh=IM.sheets[IM.cur],M=IM.map,have=new Set(A.map(a=>a.key||keyOf(a))),haveQ=new Set(A.filter(a=>!a.isRedo&&a.qid).map(a=>norm(a.qid)));const out=[],skip=[],dup=[];const seen=new Set();
  sh.rows.slice(sh.hr+1).forEach((r,i)=>{const g=k=>M[k]!=null?r[M[k]]:'';if(r.every(c=>String(c).trim()===''))return;
-  const skill=matchSkill(g('skill'))||matchSkill(g('dom'));const ok=parseRes(g('res'));
-  if(!skill||ok==null){skip.push({row:sh.hr+i+2,why:!skill?'skill “'+String(g('skill')||g('dom')||'blank')+'” not recognized':'result “'+String(g('res'))+'” not right/wrong'});return}
+  const skill=matchSkill(g('skill'))||matchSkill(g('dom'));const ok=M.mine!=null?resFromAns(g('mine'),g('res'),g('cause')+' '+g('notes')):parseRes(g('res'));
+  if(!skill||ok==null){skip.push({row:sh.hr+i+2,why:!skill?'skill “'+String(g('skill')||g('dom')||'blank')+'” not recognized':(M.mine!=null?'no answer filled in':'result “'+String(g('res'))+'” not right/wrong')});return}
   const sk=SK[skill];const rs=norm(g('redo'));const isRedo=/^(yes|y|true|1)$/.test(norm(g('isr')));
-  const a={date:parseDate(g('date'))||today(),src:String(g('src')).trim(),qid:String(g('qid')).trim(),sec:sk.sec,dom:sk.dom,skill,diff:parseDiff(g('diff')),ok,cause:ok?'':parseCause(g('cause'))||'content',notes:String(g('notes')).trim(),redo:ok?'':(rs==='cleared'?'cleared':'open'),isRedo,ts:Date.now()+i};
+  const dt=parseDate(g('date')),help=M.mine!=null&&/help/.test(norm(g('mine')))&&!/help/.test(norm(g('cause')+' '+g('notes')));
+  const a={date:dt||today(),src:String(g('src')).trim()||(M.src==null?'Question Bank':''),qid:String(g('qid')).trim(),sec:sk.sec,dom:sk.dom,skill,diff:parseDiff(g('diff')),ok,cause:ok?'':parseCause(g('cause'))||'content',notes:[String(g('notes')).trim()||(M.notes==null?String(g('cause')).trim():''),help?'did it with help':''].filter(Boolean).join('; '),redo:ok?'':(rs==='cleared'?'cleared':'open'),isRedo,ts:Date.now()+i};
   if(isRedo)a.redo='';a.key=keyOf(a);
-  if(have.has(a.key)||seen.has(a.key)){dup.push(a);return}seen.add(a.key);out.push(a)});
+  if(have.has(a.key)||seen.has(a.key)||(!dt&&a.qid&&haveQ.has(norm(a.qid)))){dup.push(a);return}seen.add(a.key);if(a.qid)haveQ.add(norm(a.qid));out.push(a)});
  return {out,skip,dup}}
 function renderMap(){const sh=IM.sheets[IM.cur];const hdr=sh.rows[sh.hr]||[];const b=build();
  const opts=k=>`<option value="">(none)</option>`+hdr.map((h,i)=>`<option value="${i}"${IM.map[k]===i?' selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('');
